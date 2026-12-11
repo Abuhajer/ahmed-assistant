@@ -162,6 +162,8 @@ footer span{display:block;direction:ltr}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+.tiny{font-size:12.5px;color:var(--muted);text-align:center;max-width:380px;margin:10px auto 0;line-height:1.6}
+.linkbtn{background:none;border:0;color:var(--stone);text-decoration:underline;font:inherit;padding:0 4px;cursor:pointer}
 </style>
 </head>
 <body data-state="idle">
@@ -211,6 +213,8 @@ footer span{display:block;direction:ltr}
     </div>
   </details>
 
+  <p id="inapp" class="tiny" hidden>فاتح من إنستغرام؟ إذا ما سمعت الصوت، اضغط ⋯ فوق واختار "افتح بالمتصفح".</p>
+  <p class="tiny">بتذكر آخر حكي إلنا على هاد الجهاز بس، عشان إذا رجعت تحكي. <button id="forget" class="linkbtn" type="button" hidden>انسى حكينا</button></p>
   <footer>هاد ذكاء اصطناعي بصوت أحمد، مش أحمد نفسه. أحمد بيشوف شو حكيتوا.<span>This is an AI in Ahmed's voice, not Ahmed himself. He sees what you talked about.</span></footer>
 </main>
 
@@ -258,6 +262,20 @@ function setStatus(t,live){ if(st.textContent!==t){st.textContent=t;st.classList
 function tick(){ if(!startedAt){clock.textContent='';return;} const s=Math.floor((Date.now()-startedAt)/1000); clock.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 function line(cls,who,t){log.classList.add('on');const p=document.createElement('p');p.className=cls;
   const w=document.createElement('span');w.className='who-l';w.textContent=who;p.append(w,document.createTextNode(t));log.appendChild(p);log.scrollTop=log.scrollHeight;}
+
+/* ---- Never show tool or function text from the agent ---- */
+const TOOLRX=/default_api|end_call|language_detection|transfer_to|skip_turn|tool_call|function_call|\b[a-z]+_[a-z_]+\s*\(|يتصل بـ/i;
+function clean(t){ if(!t) return ''; if(!TOOLRX.test(t)) return t.trim();
+  return t.split(/(?<=[.!؟?،\n])\s*/).filter(s=>!TOOLRX.test(s)&&/[\p{L}\p{N}]/u.test(s)).join(' ').replace(/\s+/g,' ').trim(); }
+
+/* ---- Remember the last chat on this device only ---- */
+const MEMKEY='ahmed_twin_last_chat'; let chat=[];
+function memGet(){ try{ return localStorage.getItem(MEMKEY)||''; }catch(e){ return ''; } }
+function memSave(){ if(chat.length<2) return; const day=new Date().toLocaleDateString('en-GB');
+  let s='Earlier chat on this device ('+day+'): '+chat.slice(-12).map(x=>(x.u?'Caller: ':'You: ')+x.t).join(' | ');
+  if(s.length>1500) s=s.slice(0,1500)+'...';
+  try{ localStorage.setItem(MEMKEY,s); }catch(e){} showForget(); }
+function showForget(){ const f=$('forget'); if(f) f.hidden=!memGet(); }
 
 /* ---- Sound: unlocked by the call tap itself, then kept awake ---- */
 function wake(){ (window.__acs||[]).forEach(c=>{ if(c.state==='suspended') c.resume().catch(()=>{}); });
@@ -320,17 +338,18 @@ function idle(){ btn.disabled=false;btn.classList.remove('end');btn.setAttribute
   body.style.setProperty('--lvl',0); }
 
 async function start(type){
-  return Conversation.startSession({agentId:AGENT,connectionType:type,
+  chat=[];
+  return Conversation.startSession({agentId:AGENT,connectionType:type,dynamicVariables:{last_chat:memGet()||'none'},
     onConnect:()=>{stopRing();setState('listening');setStatus('متصل، احكي هسا',true);wake();},
-    onDisconnect:()=>{ idle(); setState('ended'); setStatus('انتهت المكالمة، سلام!'); react('bye','👋');
+    onDisconnect:()=>{ memSave(); idle(); setState('ended'); setStatus('انتهت المكالمة، سلام!'); react('bye','👋');
       clearTimeout(endT); endT=setTimeout(()=>{ if(!conv){ setState('idle'); setStatus('احكي معي بالعربي أو بالإنجليزي'); } },3500); },
     onError:(m)=>{err.textContent='صار خطأ بالاتصال: '+m;},
     onModeChange:(m)=>{ speaking=m.mode==='speaking';
       if(speaking){thinkingT=0;setState('speaking');setStatus('أحمد عم يحكي',true);wake();}
       else if(!thinkingT){setState('listening');setStatus('عم بسمعك',true);} },
-    onMessage:(m)=>{ if(m.source==='user'){ heardAny=true; line('u','إنت',m.message);
+    onMessage:(m)=>{ if(m.source==='user'){ heardAny=true; line('u','إنت',m.message); chat.push({u:1,t:String(m.message||'').slice(0,200)});
         if(!speaking){thinkingT=Date.now();setState('thinking');setStatus('لحظة، عم بفكّر',true);} }
-      else { line('a','أحمد (AI)',m.message); feel(m.message); } }
+      else { const t=clean(m.message); if(!t) return; line('a','أحمد (AI)',t); feel(t); chat.push({u:0,t:t.slice(0,200)}); } }
   });
 }
 
@@ -369,6 +388,11 @@ async function call(prefer){
 btn.onclick=async()=>{ if(conv){btn.disabled=true;try{await conv.endSession();}catch(e){} setTimeout(()=>{ if(conv){ idle(); setState('idle'); } },1200); return;} call(); };
 face.onclick=()=>{ if(!conv&&body.dataset.state!=='ringing') call(); else { wake(); react('happy','👋'); } };
 $('alt').onclick=async()=>{ if(conv){try{await conv.endSession();}catch(e){} idle();} $('helpbox').open=false; call('websocket'); };
+
+/* forget button + in-app browser hint */
+$('forget').addEventListener('click',()=>{ try{localStorage.removeItem(MEMKEY);}catch(e){} showForget(); setStatus('تمام، نسيت حكينا على هاد الجهاز.'); });
+showForget();
+if(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)) $('inapp').hidden=false;
 </script>
 </body>
 </html>
