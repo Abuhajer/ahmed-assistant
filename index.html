@@ -164,6 +164,9 @@ footer span{display:block;direction:ltr}
 }
 .tiny{font-size:12.5px;color:var(--muted);text-align:center;max-width:380px;margin:10px auto 0;line-height:1.6}
 .linkbtn{background:none;border:0;color:var(--stone);text-decoration:underline;font:inherit;padding:0 4px;cursor:pointer}
+.voicepick{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;justify-content:center}
+.vp{border:1px solid var(--muted);background:transparent;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.vp[aria-pressed="true"]{border-color:var(--stone);color:var(--stone);font-weight:600}
 </style>
 </head>
 <body data-state="idle">
@@ -190,6 +193,10 @@ footer span{display:block;direction:ltr}
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
     </button>
     <span class="calllbl" id="calllbl">ابدأ المكالمة / Start call</span>
+    <div class="voicepick" role="group" aria-label="نوع الصوت / Voice style">
+      <button type="button" class="vp" data-v="calm">الصوت العادي</button>
+      <button type="button" class="vp" data-v="expr">صوت بمشاعر أكثر (تجريبي)</button>
+    </div>
     <div id="callerr" role="alert"></div>
   </section>
 
@@ -250,7 +257,10 @@ footer span{display:block;direction:ltr}
 </script>
 <script type="module">
 import { Conversation } from "https://esm.sh/@elevenlabs/client@1.41.0";
-const AGENT="agent_9201m9h20cmyee6sfetr142gtk5g";
+const AGENTS={calm:"agent_9201m9h20cmyee6sfetr142gtk5g",expr:"agent_4901m9kmmbhtf0mshyv0171w7f0m"};
+const VKEY='ahmed_twin_voice';
+function voiceGet(){ try{ const v=localStorage.getItem(VKEY); return AGENTS[v]?v:'calm'; }catch(e){ return 'calm'; } }
+function voiceSet(v){ try{ localStorage.setItem(VKEY,v); }catch(e){} document.querySelectorAll('.vp').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false')); }
 const $=id=>document.getElementById(id);
 const body=document.body,btn=$('callbtn'),lbl=$('calllbl'),st=$('status'),err=$('callerr'),log=$('log'),
       face=$('face'),stage=$('stage'),emo=$('emo'),clock=$('clock'),cv=$('viz'),g=cv.getContext('2d');
@@ -265,7 +275,7 @@ function line(cls,who,t){log.classList.add('on');const p=document.createElement(
 
 /* ---- Never show tool or function text from the agent ---- */
 const TOOLRX=/default_api|end_call|language_detection|transfer_to|skip_turn|tool_call|function_call|\b[a-z]+_[a-z_]+\s*\(|يتصل بـ/i;
-function clean(t){ if(!t) return ''; if(!TOOLRX.test(t)) return t.trim();
+function clean(t){ if(!t) return ''; t=String(t).replace(/\[[^\]\n]{1,30}\]\s*/g,''); if(!TOOLRX.test(t)) return t.trim();
   return t.split(/(?<=[.!؟?،\n])\s*/).filter(s=>!TOOLRX.test(s)&&/[\p{L}\p{N}]/u.test(s)).join(' ').replace(/\s+/g,' ').trim(); }
 
 /* ---- Remember the last chat on this device only ---- */
@@ -339,7 +349,7 @@ function idle(){ btn.disabled=false;btn.classList.remove('end');btn.setAttribute
 
 async function start(type){
   chat=[];
-  return Conversation.startSession({agentId:AGENT,connectionType:type,dynamicVariables:{last_chat:memGet()||'none'},
+  return Conversation.startSession({agentId:AGENTS[voiceGet()],connectionType:type,dynamicVariables:{last_chat:memGet()||'none'},
     onConnect:()=>{stopRing();setState('listening');setStatus('متصل، احكي هسا',true);wake();},
     onDisconnect:()=>{ memSave(); idle(); setState('ended'); setStatus('انتهت المكالمة، سلام!'); react('bye','👋');
       clearTimeout(endT); endT=setTimeout(()=>{ if(!conv){ setState('idle'); setStatus('احكي معي بالعربي أو بالإنجليزي'); } },3500); },
@@ -391,6 +401,7 @@ $('alt').onclick=async()=>{ if(conv){try{await conv.endSession();}catch(e){} idl
 
 /* forget button + in-app browser hint */
 $('forget').addEventListener('click',()=>{ try{localStorage.removeItem(MEMKEY);}catch(e){} showForget(); setStatus('تمام، نسيت حكينا على هاد الجهاز.'); });
+document.querySelectorAll('.vp').forEach(b=>b.addEventListener('click',()=>voiceSet(b.dataset.v))); voiceSet(voiceGet());
 showForget();
 if(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)) $('inapp').hidden=false;
 </script>
