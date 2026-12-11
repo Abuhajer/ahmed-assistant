@@ -117,7 +117,7 @@ btn.onclick=async()=>{
   err.textContent='';btn.disabled=true;st.textContent='عم نتصل... اسمح بالمايك إذا سألك / Connecting...';
   try{await navigator.mediaDevices.getUserMedia({audio:true}).then(s=>s.getTracks().forEach(t=>t.stop()));}
   catch(e){st.textContent='';err.textContent='المايك ممنوع أو مش موجود ('+e.name+'). اضغط القفل جنب الرابط وخلّي المايك «سماح».';btn.disabled=false;return;}
-  try{conv=await start('webrtc');}
+  try{conv=await start('webrtc');console.log('connection: webrtc');}
   catch(e){ try{conv=await start('websocket');}catch(e2){st.textContent='';err.textContent='ما زبط الاتصال: '+(e2&&e2.message||e2);btn.disabled=false;return;} }
   btn.disabled=false;btn.classList.add('end');btn.textContent='سكّر المكالمة / End call';meters.hidden=false;heardAny=false;startedAt=Date.now();
   let loud=0;
