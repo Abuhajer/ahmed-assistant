@@ -344,7 +344,9 @@ async function call(prefer){
     try{conv=await start(type);console.log('connection:',type);break;}
     catch(e){ const n=e&&e.name||'';
       if(n==='NotAllowedError'||n==='SecurityError'||n==='NotFoundError'){stopRing();setState('idle');setStatus('');err.textContent='المايك ممنوع أو مش موجود. اضغط القفل جنب الرابط وخلّي المايك «سماح».';btn.disabled=false;return;}
-      if(type===order[order.length-1]){stopRing();setState('idle');setStatus('');err.textContent='ما زبط الاتصال: '+(e&&e.message||e);btn.disabled=false;return;} }
+      const em=String(e&&e.message||e);
+      if(/daily limit|limit/i.test(em)){stopRing();setState('idle');setStatus('');err.textContent='خلصت مكالمات اليوم، جرّب بكرا.';btn.disabled=false;return;}
+      if(type===order[order.length-1]){stopRing();setState('idle');setStatus('');err.textContent='ما زبط الاتصال: '+em;btn.disabled=false;return;} }
   }
   stopRing(); wake();
   try{conv.setVolume({volume:1});}catch(e){}
