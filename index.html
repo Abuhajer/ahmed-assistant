@@ -124,6 +124,24 @@ body[data-state=idle] .callbtn::before{content:"";position:absolute;inset:-8px;b
 .calllbl{font-size:15px;color:var(--muted)}
 #callerr{margin-top:6px;min-height:1.4em;color:#FF8A8D;font-size:15px;max-width:340px}
 
+/* Private mode */
+#priv{margin-top:14px;width:100%;max-width:340px;text-align:center}
+#priv summary{cursor:pointer;color:var(--muted);font-size:15px;list-style:none}
+#priv summary::-webkit-details-marker{display:none}
+#privform{display:flex;gap:8px;margin-top:10px}
+#privcode{flex:1;min-width:0;padding:11px 14px;border-radius:12px;border:1px solid rgba(159,180,192,.35);background:rgba(255,255,255,.06);color:var(--stone);font-size:16px;font-family:inherit}
+#privcode:focus{outline:2px solid var(--sand);outline-offset:1px}
+#privgo{padding:11px 16px;border-radius:12px;border:0;background:var(--sand);color:var(--night);font-weight:700;font-size:15px;font-family:inherit}
+#privgo:disabled{opacity:.6}
+#privmsg{min-height:1.4em;margin-top:8px;font-size:14px;color:var(--muted)}
+#privmsg.bad{color:#FF8A8D}
+#privon{display:none;margin-top:10px;font-size:15px;color:var(--sand)}
+#privon button{margin-inline-start:8px;background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:14px}
+body.private #privon{display:block}
+body.private #privform,body.private #priv summary{display:none}
+body.private .sub::after{content:" · الوضع الخاص 🔒"}
+body.private .face{box-shadow:0 0 0 3px var(--sand),0 0 40px rgba(232,194,122,.35)}
+
 #log{width:100%;margin-top:14px;display:none;flex-direction:column;gap:8px;max-height:30vh;overflow:auto;padding:2px}
 #log.on{display:flex}
 #log p{margin:0;max-width:85%;padding:9px 14px;border-radius:16px;font-size:16px;line-height:1.5;text-align:start;animation:bubble .35s cubic-bezier(.2,.9,.3,1.2) both}
@@ -191,6 +209,17 @@ footer span{display:block;direction:ltr}
     <div id="callerr" role="alert"></div>
   </section>
 
+
+  <details id="priv">
+    <summary>🔒 الوضع الخاص</summary>
+    <form id="privform" autocomplete="off">
+      <input id="privcode" type="password" inputmode="text" autocomplete="off" placeholder="اكتب الكود" aria-label="الكود السري / Secret code">
+      <button id="privgo" type="submit">افتح</button>
+    </form>
+    <div id="privmsg" aria-live="polite"></div>
+  </details>
+  <div id="privon">🔒 إنت بالوضع الخاص<button id="privout" type="button">اطلع منه</button></div>
+
   <div id="log" aria-live="polite"></div>
 
 <details id="helpbox">
@@ -247,6 +276,10 @@ footer span{display:block;direction:ltr}
 <script type="module">
 import { Conversation } from "https://esm.sh/@elevenlabs/client@1.41.0";
 const AGENT="agent_9201m9h20cmyee6sfetr142gtk5g";
+/* Private mode: the code is checked on Ahmed's n8n, which hands back a short-lived signed link.
+   Nothing secret lives on this page. Set PRIVATE_WEBHOOK to the n8n production webhook URL. */
+const PRIVATE_WEBHOOK="";
+let privCode="";   /* kept only in this tab's memory, never saved */
 const $=id=>document.getElementById(id);
 const body=document.body,btn=$('callbtn'),lbl=$('calllbl'),st=$('status'),err=$('callerr'),log=$('log'),
       face=$('face'),stage=$('stage'),emo=$('emo'),clock=$('clock'),cv=$('viz'),g=cv.getContext('2d');
@@ -319,8 +352,21 @@ function idle(){ btn.disabled=false;btn.classList.remove('end');btn.setAttribute
   lbl.textContent='ابدأ المكالمة / Start call';clearInterval(timer);conv=null;startedAt=0;speaking=false;thinkingT=0;lvl=0;tick();stopRing();
   body.style.setProperty('--lvl',0); }
 
+async function signedLink(code){
+  if(!PRIVATE_WEBHOOK) throw Object.assign(new Error('off'),{priv:'off'});
+  let r; try{ r=await fetch(PRIVATE_WEBHOOK,{method:'POST',body:new URLSearchParams({code}),cache:'no-store'}); }
+  catch(e){ throw Object.assign(new Error('net'),{priv:'net'}); }
+  if(r.status===401||r.status===403) throw Object.assign(new Error('bad'),{priv:'bad'});
+  if(!r.ok) throw Object.assign(new Error('http '+r.status),{priv:'net'});
+  const j=await r.json().catch(()=>({}));
+  if(!j.signed_url) throw Object.assign(new Error('nourl'),{priv:'net'});
+  return j.signed_url;
+}
+const PRIVMSG={off:'الوضع الخاص لسا مش مفعّل.',bad:'الكود مش صح.',net:'ما قدرت أتحقق من الكود هسا، جرّب كمان شوي.'};
+
 async function start(type){
-  return Conversation.startSession({agentId:AGENT,connectionType:type,
+  const where = privCode ? {signedUrl: await signedLink(privCode)} : {agentId:AGENT};
+  return Conversation.startSession({...where,connectionType:type,
     onConnect:()=>{stopRing();setState('listening');setStatus('متصل، احكي هسا',true);wake();},
     onDisconnect:()=>{ idle(); setState('ended'); setStatus('انتهت المكالمة، سلام!'); react('bye','👋');
       clearTimeout(endT); endT=setTimeout(()=>{ if(!conv){ setState('idle'); setStatus('احكي معي بالعربي أو بالإنجليزي'); } },3500); },
@@ -339,10 +385,13 @@ async function call(prefer){
   clearTimeout(endT); err.textContent=''; btn.disabled=true;
   unlockAudio(); startRing();           /* runs inside the tap, so phones allow the sound */
   setState('ringing'); setStatus('عم يرن... اسمح بالمايك إذا سألك');
-  const order=prefer==='websocket'?['websocket']:['webrtc','websocket'];
+  const order=(prefer==='websocket'||privCode)?['websocket']:['webrtc','websocket'];
   for(const type of order){
     try{conv=await start(type);console.log('connection:',type);break;}
     catch(e){ const n=e&&e.name||'';
+      if(e&&e.priv){stopRing();setState('idle');setStatus('');btn.disabled=false;
+        if(e.priv==='bad'||e.priv==='off'){privCode='';body.classList.remove('private');$('priv').open=true;}
+        $('privmsg').textContent=PRIVMSG[e.priv];$('privmsg').className='bad';err.textContent=e.priv==='net'?PRIVMSG.net:'';return;}
       if(n==='NotAllowedError'||n==='SecurityError'||n==='NotFoundError'){stopRing();setState('idle');setStatus('');err.textContent='المايك ممنوع أو مش موجود. اضغط القفل جنب الرابط وخلّي المايك «سماح».';btn.disabled=false;return;}
       const em=String(e&&e.message||e);
       if(/daily limit|limit/i.test(em)){stopRing();setState('idle');setStatus('');err.textContent='خلصت مكالمات اليوم، جرّب بكرا.';btn.disabled=false;return;}
@@ -369,6 +418,17 @@ async function call(prefer){
 btn.onclick=async()=>{ if(conv){btn.disabled=true;try{await conv.endSession();}catch(e){} setTimeout(()=>{ if(conv){ idle(); setState('idle'); } },1200); return;} call(); };
 face.onclick=()=>{ if(!conv&&body.dataset.state!=='ringing') call(); else { wake(); react('happy','👋'); } };
 $('alt').onclick=async()=>{ if(conv){try{await conv.endSession();}catch(e){} idle();} $('helpbox').open=false; call('websocket'); };
+$('privform').onsubmit=async(ev)=>{ ev.preventDefault();
+  const inp=$('privcode'),go=$('privgo'),msg=$('privmsg'); const code=inp.value.trim();
+  if(!code){msg.textContent='اكتب الكود أول.';msg.className='bad';return;}
+  if(!PRIVATE_WEBHOOK){msg.textContent=PRIVMSG.off;msg.className='bad';return;}
+  if(conv){try{await conv.endSession();}catch(e){} idle();}
+  privCode=code; inp.value=''; msg.textContent=''; msg.className='';
+  body.classList.add('private'); $('priv').open=false; call();
+};
+$('privout').onclick=async()=>{ privCode=''; body.classList.remove('private');
+  if(conv){try{await conv.endSession();}catch(e){} idle(); setState('idle');}
+  setStatus('رجعت للوضع العادي'); };
 </script>
 </body>
 </html>
