@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#F4F6F5">
-<title>مساعد أحمد الذكي | Ahmed's AI Assistant</title>
+<meta name="theme-color" content="#0F2A3A">
+<title>أحمد، النسخة الذكية | Ahmed's AI twin</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -16,71 +16,77 @@
 </script>
 <style>
 :root{
-  --paper:#F4F6F5;   /* page */
-  --surface:#FFFFFF; /* panels */
-  --ink:#13263A;     /* text, agent voice */
-  --muted:#5B6B78;   /* secondary text */
-  --line:#D9E0E3;    /* rules */
-  --go:#0E7C66;      /* call, your voice */
-  --stop:#C2364A;    /* end call, errors */
+  --night:#0F2A3A;   /* page */
+  --deep:#163B50;    /* panels, agent bubbles */
+  --stone:#F2EFE8;   /* text */
+  --muted:#9FB4C0;   /* secondary text */
+  --mint:#3CC5A0;    /* call, your voice */
+  --sand:#E8C27A;    /* Ahmed's voice, sound button */
+  --coral:#E5484D;   /* end call, errors */
 }
 *{box-sizing:border-box}
-html{background:var(--paper)}
-body{margin:0;min-height:100dvh;color:var(--ink);font:17px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;
+html{background:var(--night)}
+body{margin:0;min-height:100dvh;color:var(--stone);font:17px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;
+  background:radial-gradient(120% 70% at 50% 0%,#1C4A62 0%,var(--night) 62%);
   display:flex;flex-direction:column;align-items:center;padding:max(28px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
 main{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center;flex:1}
 button{font:inherit;cursor:pointer}
-:focus-visible{outline:3px solid var(--go);outline-offset:3px;border-radius:8px}
+:focus-visible{outline:3px solid var(--sand);outline-offset:3px;border-radius:8px}
 
-.who{margin-top:6vh;display:flex;flex-direction:column;align-items:center}
-.avatar{position:relative;width:132px;height:132px;margin-bottom:22px}
+.who{margin-top:5vh;display:flex;flex-direction:column;align-items:center}
+.avatar{position:relative;width:148px;height:148px;margin-bottom:22px}
 .avatar .ring{position:absolute;inset:0;border-radius:50%;transform:scale(1);transition:transform .09s linear}
-.avatar .ring.you{background:var(--go);opacity:.16}
-.avatar .ring.agent{background:var(--ink);opacity:.10}
-.avatar .face{position:absolute;inset:14px;border-radius:50%;background:var(--ink);color:var(--paper);
-  display:grid;place-items:center;font-size:44px;font-weight:600}
-h1{margin:0;font-size:30px;line-height:1.2;font-weight:700}
-.en{margin:2px 0 0;direction:ltr;color:var(--muted);font-size:16px}
+.avatar .ring.agent{border:2px solid var(--sand);opacity:.55}
+.avatar .ring.you{background:var(--mint);opacity:.14}
+.avatar .face{position:absolute;inset:16px;border-radius:50%;background:linear-gradient(160deg,#235A76,var(--deep));
+  border:1px solid rgba(232,194,122,.35);color:var(--stone);display:grid;place-items:center;font-size:48px;font-weight:600}
+h1{margin:0;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:0}
+.sub{margin:6px 0 0;color:var(--sand);font-weight:600;font-size:17px}
+.en{margin:0;direction:ltr;color:var(--muted);font-size:16px}
 #status{margin:18px 0 0;min-height:1.7em;font-size:16px;font-weight:500;color:var(--muted)}
-#status.live{color:var(--go)}
+#status.live{color:var(--mint)}
+#clock{direction:ltr;font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-height:1.5em;margin-top:2px}
 
-.action{margin-top:28px;display:flex;flex-direction:column;align-items:center;gap:10px}
-.callbtn{width:84px;height:84px;border-radius:50%;border:0;background:var(--go);color:#fff;
-  display:grid;place-items:center;box-shadow:0 10px 28px rgba(14,124,102,.28);transition:transform .15s,background .2s}
+.action{margin-top:26px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.callbtn{width:88px;height:88px;border-radius:50%;border:0;background:var(--mint);color:var(--night);
+  display:grid;place-items:center;box-shadow:0 12px 32px rgba(60,197,160,.32);transition:transform .15s,background .2s,box-shadow .2s}
 .callbtn:active{transform:scale(.95)}
-.callbtn svg{width:34px;height:34px;transition:transform .2s}
-.callbtn.end{background:var(--stop);box-shadow:0 10px 28px rgba(194,54,74,.28)}
+.callbtn svg{width:36px;height:36px;transition:transform .2s}
+.callbtn.end{background:var(--coral);color:#fff;box-shadow:0 12px 32px rgba(229,72,77,.32)}
 .callbtn.end svg{transform:rotate(135deg)}
-.callbtn:disabled{opacity:.55;cursor:wait}
+.callbtn:disabled{opacity:.6;cursor:wait}
 .calllbl{font-size:15px;color:var(--muted)}
 
-#unlock{display:none;margin-top:18px;border:0;border-radius:14px;padding:14px 22px;background:var(--ink);color:var(--paper);font-weight:600;font-size:17px}
+#unlock{display:none;margin-top:16px;border:0;border-radius:14px;padding:14px 22px;background:var(--sand);color:var(--night);font-weight:700;font-size:17px}
 #unlock.show{display:block}
-#callerr{margin-top:14px;min-height:1.4em;color:var(--stop);font-size:15px;max-width:340px}
+#callerr{margin-top:12px;min-height:1.4em;color:#FF8A8D;font-size:15px;max-width:340px}
 
-#log{width:100%;margin-top:26px;text-align:start;display:none;border-top:1px solid var(--line);padding-top:14px;max-height:34vh;overflow:auto}
-#log p{margin:0 0 10px;font-size:16px;line-height:1.55}
-#log .u{color:var(--go)}
-#log .a{color:var(--ink)}
-#log .who-l{display:block;font-size:13px;color:var(--muted)}
+#log{width:100%;margin-top:22px;display:none;flex-direction:column;gap:8px;max-height:34vh;overflow:auto;padding:2px}
+#log.on{display:flex}
+#log p{margin:0;max-width:85%;padding:9px 14px;border-radius:16px;font-size:16px;line-height:1.5;text-align:start}
+#log .a{align-self:flex-start;background:var(--deep);border-start-start-radius:4px}
+#log .u{align-self:flex-end;background:rgba(60,197,160,.16);border-start-end-radius:4px}
+#log .who-l{display:block;font-size:12px;font-weight:600;margin-bottom:2px}
+#log .a .who-l{color:var(--sand)}
+#log .u .who-l{color:var(--mint)}
 
-details{width:100%;margin-top:auto;padding-top:34px;text-align:start}
+details{width:100%;margin-top:auto;padding-top:30px;text-align:start}
 summary{list-style:none;cursor:pointer;color:var(--muted);font-size:15px;text-align:center;padding:6px}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"＋";margin-inline-start:6px}
 details[open] summary::after{content:"－"}
-.help{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:8px;font-size:15px}
+.help{background:var(--deep);border-radius:14px;padding:16px;margin-top:8px;font-size:15px}
 .help p{margin:0 0 10px}
 .help ul{margin:0 0 12px;padding-inline-start:20px}
 .help li{margin-bottom:4px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.ghost{border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;padding:8px 14px;font-weight:600;font-size:15px}
-.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 6px}
-.bar i{display:block;height:100%;width:0;background:var(--go);transition:width .08s}
+.ghost{border:1px solid var(--muted);background:transparent;color:var(--stone);border-radius:10px;padding:8px 14px;font-weight:600;font-size:15px}
+.bar{height:8px;border-radius:4px;background:rgba(159,180,192,.25);overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--mint);transition:width .08s}
 #micmsg{min-height:1.5em}
-#micmsg.bad{color:var(--stop)}#micmsg.ok{color:var(--go)}
+#micmsg.bad{color:#FF8A8D}#micmsg.ok{color:var(--mint)}
 
-footer{margin-top:22px;font-size:13px;color:var(--muted);text-align:center;max-width:380px}
+footer{margin-top:20px;font-size:13px;color:var(--muted);text-align:center;max-width:380px}
 footer span{display:block;direction:ltr}
 
 @media (prefers-reduced-motion:reduce){.avatar .ring,.callbtn,.callbtn svg{transition:none}}
@@ -94,9 +100,11 @@ footer span{display:block;direction:ltr}
       <div class="ring you" id="ringU"></div>
       <div class="face">أ</div>
     </div>
-    <h1>مساعد أحمد</h1>
-    <p class="en">Ahmed's assistant</p>
-    <p id="status" role="status">احكي معه بالعربي أو بالإنجليزي</p>
+    <h1>أحمد</h1>
+    <p class="sub">النسخة الذكية</p>
+    <p class="en">Ahmed's AI twin</p>
+    <p id="status" role="status">احكي معي بالعربي أو بالإنجليزي</p>
+    <div id="clock" aria-hidden="true"></div>
   </section>
 
   <section class="action">
@@ -128,7 +136,7 @@ footer span{display:block;direction:ltr}
     </div>
   </details>
 
-  <footer>هاد مساعد ذكاء اصطناعي، مش أحمد نفسه، وبيوصّل رسالتك لأحمد.<span>This is an AI assistant, not Ahmed. It can take a message for him.</span></footer>
+  <footer>هاد ذكاء اصطناعي بصوت أحمد، مش أحمد نفسه. أحمد بيشوف شو حكيتوا.<span>This is an AI in Ahmed's voice, not Ahmed himself. He sees what you talked about.</span></footer>
 </main>
 
 <script>
@@ -166,9 +174,11 @@ import { Conversation } from "https://esm.sh/@elevenlabs/client@1.41.0";
 const AGENT="agent_9201m9h20cmyee6sfetr142gtk5g";
 const $=id=>document.getElementById(id);
 const btn=$('callbtn'),lbl=$('calllbl'),st=$('status'),err=$('callerr'),log=$('log'),unlock=$('unlock'),ringU=$('ringU'),ringA=$('ringA');
-let conv=null,timer=null,heardAny=false,startedAt=0,loud=0;
+let conv=null,timer=null,heardAny=false,startedAt=0,loud=0,speaking=false;
+const clock=document.getElementById('clock');
+function tick(){ if(!startedAt){clock.textContent='';return;} const s=Math.floor((Date.now()-startedAt)/1000); clock.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 
-function line(cls,who,t){log.style.display='block';const p=document.createElement('p');p.className=cls;
+function line(cls,who,t){log.classList.add('on');const p=document.createElement('p');p.className=cls;
   const w=document.createElement('span');w.className='who-l';w.textContent=who;p.append(w,document.createTextNode(t));log.appendChild(p);log.scrollTop=log.scrollHeight;}
 function setStatus(t,live){st.textContent=t;st.classList.toggle('live',!!live);}
 
@@ -183,16 +193,16 @@ unlock.onclick=()=>{ wake(); setTimeout(()=>{ if(!soundBlocked()) unlock.classLi
 document.addEventListener('pointerdown',()=>{ if(conv) wake(); },true);
 
 function idle(){btn.disabled=false;btn.classList.remove('end');btn.setAttribute('aria-label','ابدأ المكالمة / Start call');
-  lbl.textContent='ابدأ المكالمة / Start call';clearInterval(timer);conv=null;unlock.classList.remove('show');
+  lbl.textContent='ابدأ المكالمة / Start call';clearInterval(timer);conv=null;startedAt=0;speaking=false;tick();unlock.classList.remove('show');
   ringU.style.transform=ringA.style.transform='scale(1)';}
 
 async function start(type){
   return Conversation.startSession({agentId:AGENT,connectionType:type,
     onConnect:()=>{setStatus('متصل، احكي هسا',true);wake();},
-    onDisconnect:()=>{setStatus('انتهت المكالمة');idle();},
+    onDisconnect:()=>{setStatus('انتهت المكالمة، سلام!');idle();},
     onError:(m)=>{err.textContent='صار خطأ بالاتصال: '+m;},
-    onModeChange:(m)=>{setStatus(m.mode==='speaking'?'المساعد عم يحكي':'عم بسمعك',true);},
-    onMessage:(m)=>{ if(m.source==='user'){heardAny=true;line('u','إنت',m.message);} else line('a','المساعد',m.message); }
+    onModeChange:(m)=>{speaking=m.mode==='speaking';setStatus(speaking?'أحمد عم يحكي':'عم بسمعك',true);},
+    onMessage:(m)=>{ if(m.source==='user'){heardAny=true;line('u','إنت',m.message);} else line('a','أحمد (AI)',m.message); }
   });
 }
 
@@ -214,7 +224,7 @@ async function call(prefer){
     ringU.style.transform='scale('+(1+Math.min(.45,i*1.6))+')';
     ringA.style.transform='scale('+(1+Math.min(.45,o*1.6))+')';
     if(i>0.05)loud++;
-    const speaking=st.textContent.startsWith('المساعد');
+    tick();
     quietSpeak = speaking && o<0.01 ? quietSpeak+1 : 0;
     if(soundBlocked() || quietSpeak>25) unlock.classList.add('show'); else if(o>0.02) unlock.classList.remove('show');
     if(!heardAny&&Date.now()-startedAt>25000&&loud<3) err.textContent='ما وصل صوت من المايك. إذا لابس سماعة بلوتوث جرّب بدونها، أو افتح «مشكلة بالصوت؟».';
