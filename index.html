@@ -2,95 +2,161 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F6F5">
 <title>مساعد أحمد الذكي | Ahmed's AI Assistant</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script>
+/* Track every AudioContext the call creates, so a tap can wake them up on phones that block sound. */
+(function(){var C=window.AudioContext||window.webkitAudioContext;if(!C)return;window.__acs=[];
+ try{var T=class extends C{constructor(o){super(o);window.__acs.push(this);}};window.AudioContext=T;if(window.webkitAudioContext)window.webkitAudioContext=T;}catch(e){}
+})();
+</script>
 <style>
-:root{--bg:#0a2540;--ink:#ffffff;--soft:#8fd3ff;--accent:#ff5c8a}
+:root{
+  --paper:#F4F6F5;   /* page */
+  --surface:#FFFFFF; /* panels */
+  --ink:#13263A;     /* text, agent voice */
+  --muted:#5B6B78;   /* secondary text */
+  --line:#D9E0E3;    /* rules */
+  --go:#0E7C66;      /* call, your voice */
+  --stop:#C2364A;    /* end call, errors */
+}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(circle at 75% 20%,#123a63 0,var(--bg) 60%);color:var(--ink);font:17px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;display:flex;align-items:center;justify-content:center;padding:32px 18px}
-main{max-width:640px;width:100%;text-align:center}
-.orb{width:140px;height:140px;margin:0 auto 28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff 0,var(--soft) 30%,#2e6fb0 70%,var(--bg) 100%);box-shadow:0 0 60px rgba(143,211,255,.45);animation:pulse 3.5s ease-in-out infinite}
-@keyframes pulse{50%{transform:scale(1.06);box-shadow:0 0 90px rgba(143,211,255,.6)}}
-@media (prefers-reduced-motion:reduce){.orb{animation:none}}
-h1{font-size:clamp(30px,6vw,46px);line-height:1.1;margin:0 0 8px;font-weight:700}
-.en{direction:ltr;color:var(--soft);font-size:20px;margin:0 0 22px}
-p{margin:0 0 10px;opacity:.92}
-.note{margin-top:26px;font-size:14px;opacity:.75}
-.note b{color:var(--accent);font-weight:600}
-.mic{margin:22px auto 0;padding:16px;border:1px solid rgba(143,211,255,.35);border-radius:14px;max-width:460px;background:rgba(255,255,255,.04)}
-.mic button{font:inherit;font-weight:600;background:var(--soft);color:var(--bg);border:0;border-radius:10px;padding:10px 18px;cursor:pointer}
-.bar{height:14px;border-radius:7px;background:rgba(255,255,255,.12);margin:14px 0 8px;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5be38c,#ffd34d,#ff5c8a);transition:width .08s}
-#micmsg{font-size:15px;min-height:1.6em}
-#micmsg.bad{color:#ffb3c7}#micmsg.ok{color:#9ff0bd}
-.call{margin:22px auto 0;max-width:460px}
-.callbtn{font:inherit;font-size:20px;font-weight:700;border:0;border-radius:999px;padding:16px 34px;cursor:pointer;background:#2ecc71;color:#06301a;box-shadow:0 6px 24px rgba(46,204,113,.35)}
-.callbtn.end{background:var(--accent);color:#fff;box-shadow:0 6px 24px rgba(255,92,138,.35)}
-.callbtn:disabled{opacity:.6;cursor:wait}
-#status{margin:12px 0 4px;font-weight:600;min-height:1.6em}
-.meters{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:14px;text-align:start;margin-top:10px}
-.meters .bar{margin:0}
-#log{margin-top:14px;text-align:start;font-size:15px;max-height:220px;overflow:auto;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 12px;display:none}
-#log div{margin:4px 0}#log .u{color:#9ff0bd}#log .a{color:var(--soft)}
-#callerr{color:#ffb3c7;font-size:15px;min-height:1.4em}
+html{background:var(--paper)}
+body{margin:0;min-height:100dvh;color:var(--ink);font:17px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;padding:max(28px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+main{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center;flex:1}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--go);outline-offset:3px;border-radius:8px}
+
+.who{margin-top:6vh;display:flex;flex-direction:column;align-items:center}
+.avatar{position:relative;width:132px;height:132px;margin-bottom:22px}
+.avatar .ring{position:absolute;inset:0;border-radius:50%;transform:scale(1);transition:transform .09s linear}
+.avatar .ring.you{background:var(--go);opacity:.16}
+.avatar .ring.agent{background:var(--ink);opacity:.10}
+.avatar .face{position:absolute;inset:14px;border-radius:50%;background:var(--ink);color:var(--paper);
+  display:grid;place-items:center;font-size:44px;font-weight:600}
+h1{margin:0;font-size:30px;line-height:1.2;font-weight:700}
+.en{margin:2px 0 0;direction:ltr;color:var(--muted);font-size:16px}
+#status{margin:18px 0 0;min-height:1.7em;font-size:16px;font-weight:500;color:var(--muted)}
+#status.live{color:var(--go)}
+
+.action{margin-top:28px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.callbtn{width:84px;height:84px;border-radius:50%;border:0;background:var(--go);color:#fff;
+  display:grid;place-items:center;box-shadow:0 10px 28px rgba(14,124,102,.28);transition:transform .15s,background .2s}
+.callbtn:active{transform:scale(.95)}
+.callbtn svg{width:34px;height:34px;transition:transform .2s}
+.callbtn.end{background:var(--stop);box-shadow:0 10px 28px rgba(194,54,74,.28)}
+.callbtn.end svg{transform:rotate(135deg)}
+.callbtn:disabled{opacity:.55;cursor:wait}
+.calllbl{font-size:15px;color:var(--muted)}
+
+#unlock{display:none;margin-top:18px;border:0;border-radius:14px;padding:14px 22px;background:var(--ink);color:var(--paper);font-weight:600;font-size:17px}
+#unlock.show{display:block}
+#callerr{margin-top:14px;min-height:1.4em;color:var(--stop);font-size:15px;max-width:340px}
+
+#log{width:100%;margin-top:26px;text-align:start;display:none;border-top:1px solid var(--line);padding-top:14px;max-height:34vh;overflow:auto}
+#log p{margin:0 0 10px;font-size:16px;line-height:1.55}
+#log .u{color:var(--go)}
+#log .a{color:var(--ink)}
+#log .who-l{display:block;font-size:13px;color:var(--muted)}
+
+details{width:100%;margin-top:auto;padding-top:34px;text-align:start}
+summary{list-style:none;cursor:pointer;color:var(--muted);font-size:15px;text-align:center;padding:6px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"＋";margin-inline-start:6px}
+details[open] summary::after{content:"－"}
+.help{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:8px;font-size:15px}
+.help p{margin:0 0 10px}
+.help ul{margin:0 0 12px;padding-inline-start:20px}
+.help li{margin-bottom:4px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ghost{border:1px solid var(--ink);background:transparent;color:var(--ink);border-radius:10px;padding:8px 14px;font-weight:600;font-size:15px}
+.bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--go);transition:width .08s}
+#micmsg{min-height:1.5em}
+#micmsg.bad{color:var(--stop)}#micmsg.ok{color:var(--go)}
+
+footer{margin-top:22px;font-size:13px;color:var(--muted);text-align:center;max-width:380px}
+footer span{display:block;direction:ltr}
+
+@media (prefers-reduced-motion:reduce){.avatar .ring,.callbtn,.callbtn svg{transition:none}}
 </style>
 </head>
 <body>
 <main>
-  <div class="orb" aria-hidden="true"></div>
-  <h1>مساعد أحمد الذكي</h1>
-  <p class="en">Ahmed's AI Assistant</p>
-  <p>احكي معه بالعربي أو بالإنجليزي. اضغط «ابدأ المكالمة» واسمح للمتصفح يستخدم المايك.</p>
-  <p dir="ltr">Talk in Arabic or English. Press the call button below and allow microphone access.</p>
-  <section class="call">
-    <button id="callbtn" class="callbtn" type="button">📞 ابدأ المكالمة / Start call</button>
-    <div id="status"></div>
-    <div class="meters" id="meters" hidden>
-      <span>صوتك 🎙️</span><div class="bar"><i id="inlvl"></i></div>
-      <span>المساعد 🔊</span><div class="bar"><i id="outlvl"></i></div>
+  <section class="who">
+    <div class="avatar" aria-hidden="true">
+      <div class="ring agent" id="ringA"></div>
+      <div class="ring you" id="ringU"></div>
+      <div class="face">أ</div>
     </div>
-    <div id="callerr"></div>
-    <div id="log" aria-live="polite"></div>
+    <h1>مساعد أحمد</h1>
+    <p class="en">Ahmed's assistant</p>
+    <p id="status" role="status">احكي معه بالعربي أو بالإنجليزي</p>
   </section>
-  <section class="mic" aria-live="polite">
-    <p><b>قبل المكالمة، جرّب المايك:</b> اضغط الزر واحكي، لازم الشريط يتحرك.</p>
-    <button id="mictest" type="button">جرّب المايك / Test mic</button>
-    <div class="bar"><i id="lvl"></i></div>
-    <div id="micmsg"></div>
+
+  <section class="action">
+    <button id="callbtn" class="callbtn" type="button" aria-label="ابدأ المكالمة / Start call">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
+    </button>
+    <span class="calllbl" id="calllbl">ابدأ المكالمة / Start call</span>
+    <button id="unlock" type="button">🔊 اضغط هون عشان تسمع الصوت</button>
+    <div id="callerr" role="alert"></div>
   </section>
-  <p class="note">هاد <b>مساعد ذكاء اصطناعي</b> وليس أحمد نفسه، وبيوصّل رسالتك لأحمد.<br><span dir="ltr">This is an <b>AI assistant</b>, not Ahmed himself. It can take a message for him.</span></p>
+
+  <div id="log" aria-live="polite"></div>
+
+  <details id="helpbox">
+    <summary>مشكلة بالصوت؟</summary>
+    <div class="help">
+      <ul>
+        <li>ارفع صوت التلفون وإنت جوّا المكالمة.</li>
+        <li>افتح الصفحة بـ Chrome أو Safari، مش من جوّا تطبيق.</li>
+        <li>اسمح للمتصفح يستخدم المايك.</li>
+      </ul>
+      <p><b>جرّب المايك:</b> اضغط واحكي، لازم الشريط يتحرك.</p>
+      <div class="row">
+        <button id="mictest" class="ghost" type="button">جرّب المايك</button>
+        <button id="alt" class="ghost" type="button">اتصل بطريقة تانية</button>
+      </div>
+      <div class="bar"><i id="lvl"></i></div>
+      <div id="micmsg" aria-live="polite"></div>
+    </div>
+  </details>
+
+  <footer>هاد مساعد ذكاء اصطناعي، مش أحمد نفسه، وبيوصّل رسالتك لأحمد.<span>This is an AI assistant, not Ahmed. It can take a message for him.</span></footer>
 </main>
+
 <script>
+/* Mic test */
 (function(){
  var btn=document.getElementById('mictest'),lvl=document.getElementById('lvl'),msg=document.getElementById('micmsg');
  function say(t,c){msg.textContent=t;msg.className=c||'';}
- var ua=navigator.userAgent||'';
- if(/FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)|Snapchat|TikTok/i.test(ua)){say('إنت فاتح الصفحة من جوا تطبيق، وهاد غالباً بيسكّر المايك. افتحها بـ Chrome أو Safari.','bad');}
  btn.onclick=async function(){
   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('هاد المتصفح ما بسمح بالمايك. افتح الصفحة بـ Chrome أو Safari.','bad');return;}
   btn.disabled=true;say('عم نفتح المايك... اسمح للمتصفح إذا سألك.');
   var s;
   try{s=await navigator.mediaDevices.getUserMedia({audio:true});}
   catch(e){btn.disabled=false;
-   if(e.name==='NotAllowedError'||e.name==='SecurityError')say('المايك ممنوع. اضغط القفل جنب الرابط وخلّي المايك «سماح»، وعلى الآيفون: الإعدادات ← Safari ← الميكروفون.','bad');
+   if(e.name==='NotAllowedError'||e.name==='SecurityError')say('المايك ممنوع. اضغط القفل جنب الرابط وخلّي المايك «سماح».','bad');
    else if(e.name==='NotFoundError')say('ما لقيت أي مايك موصول بالجهاز.','bad');
-   else if(e.name==='NotReadableError')say('المايك مستخدم من تطبيق تاني (زي مكالمة أو زوم). سكّره وجرّب كمان مرة.','bad');
+   else if(e.name==='NotReadableError')say('المايك مستخدم من تطبيق تاني. سكّره وجرّب كمان مرة.','bad');
    else say('ما زبط فتح المايك: '+e.name,'bad');
    return;}
-  var tr=s.getAudioTracks()[0];
   var C=window.AudioContext||window.webkitAudioContext,ac=new C();await ac.resume();
-  var src=ac.createMediaStreamSource(s),an=ac.createAnalyser();an.fftSize=1024;src.connect(an);
+  var an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(s).connect(an);
   var d=new Uint8Array(an.fftSize),peak=0,t0=performance.now();
-  say('احكي هسا... ('+(tr&&tr.label?tr.label:'mic')+')');
+  say('احكي هسا...');
   (function loop(){
    an.getByteTimeDomainData(d);var m=0;for(var i=0;i<d.length;i++){var v=Math.abs(d[i]-128);if(v>m)m=v;}
    var pct=Math.min(100,m/128*250);lvl.style.width=pct+'%';if(pct>peak)peak=pct;
    if(performance.now()-t0<6000){requestAnimationFrame(loop);return;}
    s.getTracks().forEach(function(x){x.stop()});ac.close();lvl.style.width='0';btn.disabled=false;
-   if(peak>12)say('المايك شغال ✓ هسا اضغط «ابدأ المكالمة» واحكي.','ok');
-   else say('المايك مفتوح بس ما وصل صوت. تأكد إن المايك مش مسكّر (Mute)، أو اختار مايك تاني من إعدادات الجهاز. الجهاز: '+(tr&&tr.label?tr.label:'غير معروف'),'bad');
+   say(peak>12?'المايك شغال ✓':'ما وصل صوت. تأكد إن المايك مش مسكّر (Mute).',peak>12?'ok':'bad');
   })();
  };
 })();
@@ -98,34 +164,65 @@ p{margin:0 0 10px;opacity:.92}
 <script type="module">
 import { Conversation } from "https://esm.sh/@elevenlabs/client@1.41.0";
 const AGENT="agent_9201m9h20cmyee6sfetr142gtk5g";
-const btn=document.getElementById('callbtn'),st=document.getElementById('status'),err=document.getElementById('callerr'),
- log=document.getElementById('log'),meters=document.getElementById('meters'),inl=document.getElementById('inlvl'),outl=document.getElementById('outlvl');
-let conv=null,timer=null,heardAny=false,startedAt=0;
-function line(cls,t){log.style.display='block';const d=document.createElement('div');d.className=cls;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;}
-function idle(){btn.disabled=false;btn.classList.remove('end');btn.textContent='📞 ابدأ المكالمة / Start call';meters.hidden=true;clearInterval(timer);conv=null;}
+const $=id=>document.getElementById(id);
+const btn=$('callbtn'),lbl=$('calllbl'),st=$('status'),err=$('callerr'),log=$('log'),unlock=$('unlock'),ringU=$('ringU'),ringA=$('ringA');
+let conv=null,timer=null,heardAny=false,startedAt=0,loud=0;
+
+function line(cls,who,t){log.style.display='block';const p=document.createElement('p');p.className=cls;
+  const w=document.createElement('span');w.className='who-l';w.textContent=who;p.append(w,document.createTextNode(t));log.appendChild(p);log.scrollTop=log.scrollHeight;}
+function setStatus(t,live){st.textContent=t;st.classList.toggle('live',!!live);}
+
+/* Phones can block sound until the page is tapped. These wake it up. */
+function wake(){ (window.__acs||[]).forEach(c=>{ if(c.state==='suspended') c.resume().catch(()=>{}); });
+  document.querySelectorAll('audio').forEach(a=>{ a.muted=false; if(a.paused) a.play().catch(()=>{}); }); }
+function soundBlocked(){ const acs=(window.__acs||[]).filter(c=>c.state!=='closed');
+  return acs.some(c=>c.state==='suspended') || [...document.querySelectorAll('audio')].some(a=>a.srcObject&&a.paused); }
+function primeAudio(){ try{ const C=window.AudioContext||window.webkitAudioContext; const c=new C(); const b=c.createBuffer(1,1,22050);
+  const s=c.createBufferSource(); s.buffer=b; s.connect(c.destination); s.start(0); c.resume().catch(()=>{}); setTimeout(()=>c.close().catch(()=>{}),1500);}catch(e){} }
+unlock.onclick=()=>{ wake(); setTimeout(()=>{ if(!soundBlocked()) unlock.classList.remove('show'); },400); };
+document.addEventListener('pointerdown',()=>{ if(conv) wake(); },true);
+
+function idle(){btn.disabled=false;btn.classList.remove('end');btn.setAttribute('aria-label','ابدأ المكالمة / Start call');
+  lbl.textContent='ابدأ المكالمة / Start call';clearInterval(timer);conv=null;unlock.classList.remove('show');
+  ringU.style.transform=ringA.style.transform='scale(1)';}
+
 async function start(type){
   return Conversation.startSession({agentId:AGENT,connectionType:type,
-    onConnect:()=>{st.textContent='متصل ✓ احكي هسا / Connected, speak now';},
-    onDisconnect:()=>{st.textContent='انتهت المكالمة / Call ended';idle();},
-    onError:(m)=>{err.textContent='خطأ: '+m;},
-    onModeChange:(m)=>{st.textContent=m.mode==='speaking'?'المساعد عم يحكي... / Speaking':'عم بسمعك... / Listening';},
-    onMessage:(m)=>{ if(m.source==='user'){heardAny=true;line('u','إنت: '+m.message);} else line('a','المساعد: '+m.message); }
+    onConnect:()=>{setStatus('متصل، احكي هسا',true);wake();},
+    onDisconnect:()=>{setStatus('انتهت المكالمة');idle();},
+    onError:(m)=>{err.textContent='صار خطأ بالاتصال: '+m;},
+    onModeChange:(m)=>{setStatus(m.mode==='speaking'?'المساعد عم يحكي':'عم بسمعك',true);},
+    onMessage:(m)=>{ if(m.source==='user'){heardAny=true;line('u','إنت',m.message);} else line('a','المساعد',m.message); }
   });
 }
-btn.onclick=async()=>{
-  if(conv){btn.disabled=true;try{await conv.endSession();}catch(e){} idle();return;}
-  err.textContent='';btn.disabled=true;st.textContent='عم نتصل... اسمح بالمايك إذا سألك / Connecting...';
-  try{await navigator.mediaDevices.getUserMedia({audio:true}).then(s=>s.getTracks().forEach(t=>t.stop()));}
-  catch(e){st.textContent='';err.textContent='المايك ممنوع أو مش موجود ('+e.name+'). اضغط القفل جنب الرابط وخلّي المايك «سماح».';btn.disabled=false;return;}
-  try{conv=await start('webrtc');console.log('connection: webrtc');}
-  catch(e){ try{conv=await start('websocket');}catch(e2){st.textContent='';err.textContent='ما زبط الاتصال: '+(e2&&e2.message||e2);btn.disabled=false;return;} }
-  btn.disabled=false;btn.classList.add('end');btn.textContent='سكّر المكالمة / End call';meters.hidden=false;heardAny=false;startedAt=Date.now();
-  let loud=0;
-  timer=setInterval(()=>{ if(!conv)return; const i=conv.getInputVolume()||0,o=conv.getOutputVolume()||0;
-    inl.style.width=Math.min(100,i*300)+'%';outl.style.width=Math.min(100,o*300)+'%'; if(i>0.05)loud++;
-    if(!heardAny&&Date.now()-startedAt>25000&&loud<3){err.textContent='ما وصل صوت من المايك خلال المكالمة. إذا لابس سماعة بلوتوث جرّب بدونها، أو جرّب متصفح تاني.';}
+
+async function call(prefer){
+  err.textContent='';btn.disabled=true;setStatus('عم نتصل... اسمح بالمايك إذا سألك');
+  primeAudio();
+  const order=prefer==='websocket'?['websocket']:['webrtc','websocket'];
+  for(const type of order){
+    try{conv=await start(type);console.log('connection:',type);break;}
+    catch(e){ const n=e&&e.name||'';
+      if(n==='NotAllowedError'||n==='SecurityError'||n==='NotFoundError'){setStatus('');err.textContent='المايك ممنوع أو مش موجود. اضغط القفل جنب الرابط وخلّي المايك «سماح».';btn.disabled=false;return;}
+      if(type===order[order.length-1]){setStatus('');err.textContent='ما زبط الاتصال: '+(e&&e.message||e);btn.disabled=false;return;} }
+  }
+  try{conv.setVolume({volume:1});}catch(e){}
+  btn.disabled=false;btn.classList.add('end');btn.setAttribute('aria-label','سكّر المكالمة / End call');lbl.textContent='سكّر المكالمة / End call';
+  heardAny=false;startedAt=Date.now();loud=0;let quietSpeak=0;
+  timer=setInterval(()=>{ if(!conv)return;
+    const i=conv.getInputVolume()||0,o=conv.getOutputVolume()||0;
+    ringU.style.transform='scale('+(1+Math.min(.45,i*1.6))+')';
+    ringA.style.transform='scale('+(1+Math.min(.45,o*1.6))+')';
+    if(i>0.05)loud++;
+    const speaking=st.textContent.startsWith('المساعد');
+    quietSpeak = speaking && o<0.01 ? quietSpeak+1 : 0;
+    if(soundBlocked() || quietSpeak>25) unlock.classList.add('show'); else if(o>0.02) unlock.classList.remove('show');
+    if(!heardAny&&Date.now()-startedAt>25000&&loud<3) err.textContent='ما وصل صوت من المايك. إذا لابس سماعة بلوتوث جرّب بدونها، أو افتح «مشكلة بالصوت؟».';
   },100);
-};
+}
+
+btn.onclick=async()=>{ if(conv){btn.disabled=true;try{await conv.endSession();}catch(e){} idle();return;} call(); };
+$('alt').onclick=async()=>{ if(conv){try{await conv.endSession();}catch(e){} idle();} $('helpbox').open=false; call('websocket'); };
 </script>
 </body>
 </html>
