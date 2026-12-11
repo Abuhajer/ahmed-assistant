@@ -25,6 +25,16 @@ p{margin:0 0 10px;opacity:.92}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5be38c,#ffd34d,#ff5c8a);transition:width .08s}
 #micmsg{font-size:15px;min-height:1.6em}
 #micmsg.bad{color:#ffb3c7}#micmsg.ok{color:#9ff0bd}
+.call{margin:22px auto 0;max-width:460px}
+.callbtn{font:inherit;font-size:20px;font-weight:700;border:0;border-radius:999px;padding:16px 34px;cursor:pointer;background:#2ecc71;color:#06301a;box-shadow:0 6px 24px rgba(46,204,113,.35)}
+.callbtn.end{background:var(--accent);color:#fff;box-shadow:0 6px 24px rgba(255,92,138,.35)}
+.callbtn:disabled{opacity:.6;cursor:wait}
+#status{margin:12px 0 4px;font-weight:600;min-height:1.6em}
+.meters{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:14px;text-align:start;margin-top:10px}
+.meters .bar{margin:0}
+#log{margin-top:14px;text-align:start;font-size:15px;max-height:220px;overflow:auto;background:rgba(0,0,0,.18);border-radius:12px;padding:8px 12px;display:none}
+#log div{margin:4px 0}#log .u{color:#9ff0bd}#log .a{color:var(--soft)}
+#callerr{color:#ffb3c7;font-size:15px;min-height:1.4em}
 </style>
 </head>
 <body>
@@ -32,8 +42,18 @@ p{margin:0 0 10px;opacity:.92}
   <div class="orb" aria-hidden="true"></div>
   <h1>مساعد أحمد الذكي</h1>
   <p class="en">Ahmed's AI Assistant</p>
-  <p>احكي معه بالعربي أو بالإنجليزي. اضغط زر المكالمة تحت واسمح للمتصفح يستخدم المايك.</p>
+  <p>احكي معه بالعربي أو بالإنجليزي. اضغط «ابدأ المكالمة» واسمح للمتصفح يستخدم المايك.</p>
   <p dir="ltr">Talk in Arabic or English. Press the call button below and allow microphone access.</p>
+  <section class="call">
+    <button id="callbtn" class="callbtn" type="button">📞 ابدأ المكالمة / Start call</button>
+    <div id="status"></div>
+    <div class="meters" id="meters" hidden>
+      <span>صوتك 🎙️</span><div class="bar"><i id="inlvl"></i></div>
+      <span>المساعد 🔊</span><div class="bar"><i id="outlvl"></i></div>
+    </div>
+    <div id="callerr"></div>
+    <div id="log" aria-live="polite"></div>
+  </section>
   <section class="mic" aria-live="polite">
     <p><b>قبل المكالمة، جرّب المايك:</b> اضغط الزر واحكي، لازم الشريط يتحرك.</p>
     <button id="mictest" type="button">جرّب المايك / Test mic</button>
@@ -42,8 +62,6 @@ p{margin:0 0 10px;opacity:.92}
   </section>
   <p class="note">هاد <b>مساعد ذكاء اصطناعي</b> وليس أحمد نفسه، وبيوصّل رسالتك لأحمد.<br><span dir="ltr">This is an <b>AI assistant</b>, not Ahmed himself. It can take a message for him.</span></p>
 </main>
-<elevenlabs-convai agent-id="agent_9201m9h20cmyee6sfetr142gtk5g"></elevenlabs-convai>
-<script src="https://unpkg.com/@elevenlabs/convai-widget-embed" async type="text/javascript"></script>
 <script>
 (function(){
  var btn=document.getElementById('mictest'),lvl=document.getElementById('lvl'),msg=document.getElementById('micmsg');
@@ -71,11 +89,43 @@ p{margin:0 0 10px;opacity:.92}
    var pct=Math.min(100,m/128*250);lvl.style.width=pct+'%';if(pct>peak)peak=pct;
    if(performance.now()-t0<6000){requestAnimationFrame(loop);return;}
    s.getTracks().forEach(function(x){x.stop()});ac.close();lvl.style.width='0';btn.disabled=false;
-   if(peak>12)say('المايك شغال ✓ هسا اضغط زر المكالمة تحت واحكي.','ok');
+   if(peak>12)say('المايك شغال ✓ هسا اضغط «ابدأ المكالمة» واحكي.','ok');
    else say('المايك مفتوح بس ما وصل صوت. تأكد إن المايك مش مسكّر (Mute)، أو اختار مايك تاني من إعدادات الجهاز. الجهاز: '+(tr&&tr.label?tr.label:'غير معروف'),'bad');
   })();
  };
 })();
+</script>
+<script type="module">
+import { Conversation } from "https://esm.sh/@elevenlabs/client@1.41.0";
+const AGENT="agent_9201m9h20cmyee6sfetr142gtk5g";
+const btn=document.getElementById('callbtn'),st=document.getElementById('status'),err=document.getElementById('callerr'),
+ log=document.getElementById('log'),meters=document.getElementById('meters'),inl=document.getElementById('inlvl'),outl=document.getElementById('outlvl');
+let conv=null,timer=null,heardAny=false,startedAt=0;
+function line(cls,t){log.style.display='block';const d=document.createElement('div');d.className=cls;d.textContent=t;log.appendChild(d);log.scrollTop=log.scrollHeight;}
+function idle(){btn.disabled=false;btn.classList.remove('end');btn.textContent='📞 ابدأ المكالمة / Start call';meters.hidden=true;clearInterval(timer);conv=null;}
+async function start(type){
+  return Conversation.startSession({agentId:AGENT,connectionType:type,
+    onConnect:()=>{st.textContent='متصل ✓ احكي هسا / Connected, speak now';},
+    onDisconnect:()=>{st.textContent='انتهت المكالمة / Call ended';idle();},
+    onError:(m)=>{err.textContent='خطأ: '+m;},
+    onModeChange:(m)=>{st.textContent=m.mode==='speaking'?'المساعد عم يحكي... / Speaking':'عم بسمعك... / Listening';},
+    onMessage:(m)=>{ if(m.source==='user'){heardAny=true;line('u','إنت: '+m.message);} else line('a','المساعد: '+m.message); }
+  });
+}
+btn.onclick=async()=>{
+  if(conv){btn.disabled=true;try{await conv.endSession();}catch(e){} idle();return;}
+  err.textContent='';btn.disabled=true;st.textContent='عم نتصل... اسمح بالمايك إذا سألك / Connecting...';
+  try{await navigator.mediaDevices.getUserMedia({audio:true}).then(s=>s.getTracks().forEach(t=>t.stop()));}
+  catch(e){st.textContent='';err.textContent='المايك ممنوع أو مش موجود ('+e.name+'). اضغط القفل جنب الرابط وخلّي المايك «سماح».';btn.disabled=false;return;}
+  try{conv=await start('webrtc');}
+  catch(e){ try{conv=await start('websocket');}catch(e2){st.textContent='';err.textContent='ما زبط الاتصال: '+(e2&&e2.message||e2);btn.disabled=false;return;} }
+  btn.disabled=false;btn.classList.add('end');btn.textContent='سكّر المكالمة / End call';meters.hidden=false;heardAny=false;startedAt=Date.now();
+  let loud=0;
+  timer=setInterval(()=>{ if(!conv)return; const i=conv.getInputVolume()||0,o=conv.getOutputVolume()||0;
+    inl.style.width=Math.min(100,i*300)+'%';outl.style.width=Math.min(100,o*300)+'%'; if(i>0.05)loud++;
+    if(!heardAny&&Date.now()-startedAt>25000&&loud<3){err.textContent='ما وصل صوت من المايك خلال المكالمة. إذا لابس سماعة بلوتوث جرّب بدونها، أو جرّب متصفح تاني.';}
+  },100);
+};
 </script>
 </body>
 </html>
