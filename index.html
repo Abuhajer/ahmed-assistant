@@ -8,69 +8,133 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="ahmed.jpg">
 <script>
-/* Track every AudioContext the call creates, so a tap can wake them up on phones that block sound. */
+/* Track every AudioContext the call creates, so the page can keep them awake on phones. */
 (function(){var C=window.AudioContext||window.webkitAudioContext;if(!C)return;window.__acs=[];
  try{var T=class extends C{constructor(o){super(o);window.__acs.push(this);}};window.AudioContext=T;if(window.webkitAudioContext)window.webkitAudioContext=T;}catch(e){}
 })();
 </script>
 <style>
 :root{
-  --night:#0F2A3A;   /* page */
-  --deep:#163B50;    /* panels, agent bubbles */
-  --stone:#F2EFE8;   /* text */
-  --muted:#9FB4C0;   /* secondary text */
-  --mint:#3CC5A0;    /* call, your voice */
-  --sand:#E8C27A;    /* Ahmed's voice, sound button */
-  --coral:#E5484D;   /* end call, errors */
+  --night:#0F2A3A; --deep:#163B50; --stone:#F2EFE8; --muted:#9FB4C0;
+  --mint:#3CC5A0; --sand:#E8C27A; --coral:#E5484D;
+  --glow:#1C4A62; --tone:var(--sand); --lvl:0; --rx:0deg; --ry:0deg;
 }
 *{box-sizing:border-box}
 html{background:var(--night)}
-body{margin:0;min-height:100dvh;color:var(--stone);font:17px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;
-  background:radial-gradient(120% 70% at 50% 0%,#1C4A62 0%,var(--night) 62%);
-  display:flex;flex-direction:column;align-items:center;padding:max(28px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+body{margin:0;min-height:100dvh;color:var(--stone);font:17px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;background:var(--night);
+  display:flex;flex-direction:column;align-items:center;padding:max(24px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));overflow-x:hidden}
+/* Background light that changes with the call state */
+body::before,body::after{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;transition:opacity .9s ease,background .9s ease}
+body::before{background:radial-gradient(60% 45% at 50% 22%,var(--glow) 0%,transparent 70%)}
+body::after{opacity:0;background:radial-gradient(40% 30% at 50% 24%,color-mix(in srgb,var(--tone) 30%,transparent) 0%,transparent 70%)}
+body[data-state=ringing]{--glow:#2A4E5E;--tone:var(--sand)}
+body[data-state=speaking]{--glow:#2B4A55;--tone:var(--sand)}
+body[data-state=listening],body[data-state=thinking]{--glow:#164B52;--tone:var(--mint)}
+body:not([data-state=idle]):not([data-state=ended])::after{opacity:1}
+
 main{width:100%;max-width:420px;display:flex;flex-direction:column;align-items:center;text-align:center;flex:1}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--sand);outline-offset:3px;border-radius:8px}
 
-.who{margin-top:5vh;display:flex;flex-direction:column;align-items:center}
-.avatar{position:relative;width:148px;height:148px;margin-bottom:22px}
-.avatar .ring{position:absolute;inset:0;border-radius:50%;transform:scale(1);transition:transform .09s linear}
-.avatar .ring.agent{border:2px solid var(--sand);opacity:.55}
-.avatar .ring.you{background:var(--mint);opacity:.14}
-.avatar .face{position:absolute;inset:16px;border-radius:50%;background:linear-gradient(160deg,#235A76,var(--deep));
-  border:1px solid rgba(232,194,122,.35);color:var(--stone);display:grid;place-items:center;font-size:48px;font-weight:600}
+.who{margin-top:3vh;display:flex;flex-direction:column;align-items:center}
+
+/* Avatar stage */
+.stage{position:relative;width:260px;height:260px;margin-bottom:12px;perspective:700px;touch-action:none;-webkit-tap-highlight-color:transparent}
+#viz{position:absolute;inset:0;width:100%;height:100%}
+.halo{position:absolute;inset:30px;border-radius:50%;
+  background:conic-gradient(from 0deg,var(--sand),var(--mint),#7FB7D6,var(--sand));
+  filter:blur(14px);opacity:.35;animation:spin 14s linear infinite;transition:opacity .6s}
+.ripple{position:absolute;inset:40px;border-radius:50%;border:2px solid var(--sand);opacity:0;pointer-events:none}
+.face{position:absolute;inset:40px;border-radius:50%;overflow:hidden;
+  transform:rotateX(var(--ry)) rotateY(var(--rx)) scale(calc(1 + var(--lvl)*.07));
+  transition:transform .12s ease-out,box-shadow .3s,filter .6s;
+  box-shadow:0 0 0 3px rgba(232,194,122,.55),0 18px 40px rgba(0,0,0,.35);animation:breathe 5s ease-in-out infinite}
+.face img{width:100%;height:100%;object-fit:cover;object-position:50% 42%;display:block;transform:scale(1.04);transition:transform 1.2s ease,filter .6s}
+.face::after{content:"";position:absolute;inset:0;border-radius:50%;
+  background:radial-gradient(circle at 50% 120%,color-mix(in srgb,var(--tone) 40%,transparent),transparent 60%);opacity:0;transition:opacity .4s}
+.badge{position:absolute;bottom:42px;inset-inline-end:44px;width:26px;height:26px;border-radius:50%;background:var(--night);
+  display:grid;place-items:center;box-shadow:0 0 0 2px var(--night)}
+.badge i{width:14px;height:14px;border-radius:50%;background:var(--muted);transition:background .3s}
+.dots{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
+.dots span{position:absolute;top:50%;left:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--mint);
+  animation:orbit 1.4s linear infinite}
+.dots span:nth-child(2){animation-delay:-.47s;opacity:.7}.dots span:nth-child(3){animation-delay:-.94s;opacity:.45}
+.emo{position:absolute;top:34px;inset-inline-start:30px;font-size:34px;pointer-events:none;opacity:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35))}
+.emo.pop{animation:pop 2.2s cubic-bezier(.2,.8,.3,1) forwards}
+
+/* States */
+body[data-state=idle] .face{cursor:pointer}
+body[data-state=ringing] .face{animation:ringshake 1.6s ease-in-out infinite;box-shadow:0 0 0 3px var(--sand),0 18px 40px rgba(0,0,0,.35)}
+body[data-state=ringing] .ripple{animation:ripple 2s cubic-bezier(.2,.6,.4,1) infinite}
+body[data-state=ringing] .ripple.r2{animation-delay:.66s}
+body[data-state=ringing] .ripple.r3{animation-delay:1.33s}
+body[data-state=ringing] .halo{opacity:.6;animation-duration:3s}
+body[data-state=speaking] .face{animation:none;box-shadow:0 0 0 3px var(--sand),0 0 calc(18px + var(--lvl)*50px) color-mix(in srgb,var(--sand) 55%,transparent)}
+body[data-state=speaking] .face::after{opacity:calc(.25 + var(--lvl))}
+body[data-state=speaking] .halo{opacity:calc(.4 + var(--lvl)*.6);animation-duration:5s}
+body[data-state=speaking] .badge i{background:var(--sand)}
+body[data-state=listening] .face{animation:none;transform:rotateX(var(--ry)) rotateY(var(--rx)) scale(.97);box-shadow:0 0 0 3px var(--mint),0 18px 40px rgba(0,0,0,.35)}
+body[data-state=listening] .badge i,body[data-state=thinking] .badge i{background:var(--mint);animation:blink 1.2s ease-in-out infinite}
+body[data-state=thinking] .face{animation:none;box-shadow:0 0 0 3px var(--mint),0 18px 40px rgba(0,0,0,.35)}
+body[data-state=thinking] .dots{opacity:1}
+body[data-state=thinking] .face img{transform:scale(1.08)}
+body[data-state=ended] .face img{filter:saturate(.6) brightness(.85)}
+
+/* Emotion reactions on the face */
+.face.happy{animation:happy .9s cubic-bezier(.3,1.6,.5,1) both!important}
+.face.curious{animation:curious 1.4s ease-in-out both!important}
+.face.laugh{animation:laugh .8s ease-in-out both!important}
+.face.sorry{animation:sorry 1.4s ease-in-out both!important}
+.face.bye{animation:bye 1.2s ease-in-out both!important}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes breathe{0%,100%{scale:1}50%{scale:1.025}}
+@keyframes ripple{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.55);opacity:0}}
+@keyframes ringshake{0%,60%,100%{rotate:0deg}65%{rotate:-4deg}70%{rotate:4deg}75%{rotate:-3deg}80%{rotate:3deg}85%{rotate:0deg}}
+@keyframes orbit{from{transform:rotate(0deg) translateX(104px)}to{transform:rotate(360deg) translateX(104px)}}
+@keyframes blink{50%{opacity:.35}}
+@keyframes pop{0%{opacity:0;transform:translateY(16px) scale(.4)}15%{opacity:1;transform:translateY(0) scale(1.15)}25%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-34px) scale(.9)}}
+@keyframes happy{0%{scale:1}30%{scale:1.08}60%{scale:.98}100%{scale:1}}
+@keyframes curious{0%,100%{rotate:0deg}35%,70%{rotate:-6deg}}
+@keyframes laugh{0%,100%{translate:0 0}20%{translate:0 -6px}40%{translate:0 0}60%{translate:0 -5px}80%{translate:0 0}}
+@keyframes sorry{0%,100%{translate:0 0;filter:none}40%,70%{translate:0 5px;filter:saturate(.7)}}
+@keyframes bye{0%,100%{rotate:0deg}20%{rotate:7deg}40%{rotate:-7deg}60%{rotate:5deg}80%{rotate:-3deg}}
+
 h1{margin:0;font-size:32px;line-height:1.2;font-weight:700;letter-spacing:0}
-.sub{margin:6px 0 0;color:var(--sand);font-weight:600;font-size:17px}
+.sub{margin:4px 0 0;color:var(--sand);font-weight:600;font-size:17px}
 .en{margin:0;direction:ltr;color:var(--muted);font-size:16px}
-#status{margin:18px 0 0;min-height:1.7em;font-size:16px;font-weight:500;color:var(--muted)}
+#status{margin:14px 0 0;min-height:1.7em;font-size:16px;font-weight:500;color:var(--muted);transition:color .3s}
 #status.live{color:var(--mint)}
+body[data-state=speaking] #status{color:var(--sand)}
+#status.swap{animation:swap .35s ease}
+@keyframes swap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #clock{direction:ltr;font-variant-numeric:tabular-nums;color:var(--muted);font-size:15px;min-height:1.5em;margin-top:2px}
 
-.action{margin-top:26px;display:flex;flex-direction:column;align-items:center;gap:10px}
-.callbtn{width:88px;height:88px;border-radius:50%;border:0;background:var(--mint);color:var(--night);
-  display:grid;place-items:center;box-shadow:0 12px 32px rgba(60,197,160,.32);transition:transform .15s,background .2s,box-shadow .2s}
-.callbtn:active{transform:scale(.95)}
-.callbtn svg{width:36px;height:36px;transition:transform .2s}
+.action{margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.callbtn{position:relative;width:84px;height:84px;border-radius:50%;border:0;background:var(--mint);color:var(--night);
+  display:grid;place-items:center;box-shadow:0 12px 32px rgba(60,197,160,.32);transition:transform .15s,background .35s,box-shadow .35s}
+body[data-state=idle] .callbtn::before{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid var(--mint);animation:ripple 2.4s ease-out infinite}
+.callbtn:active{transform:scale(.93)}
+.callbtn svg{width:34px;height:34px;transition:transform .35s cubic-bezier(.3,1.4,.5,1)}
 .callbtn.end{background:var(--coral);color:#fff;box-shadow:0 12px 32px rgba(229,72,77,.32)}
 .callbtn.end svg{transform:rotate(135deg)}
-.callbtn:disabled{opacity:.6;cursor:wait}
+.callbtn:disabled{opacity:.75;cursor:wait}
 .calllbl{font-size:15px;color:var(--muted)}
+#callerr{margin-top:6px;min-height:1.4em;color:#FF8A8D;font-size:15px;max-width:340px}
 
-#unlock{display:none;margin-top:16px;border:0;border-radius:14px;padding:14px 22px;background:var(--sand);color:var(--night);font-weight:700;font-size:17px}
-#unlock.show{display:block}
-#callerr{margin-top:12px;min-height:1.4em;color:#FF8A8D;font-size:15px;max-width:340px}
-
-#log{width:100%;margin-top:22px;display:none;flex-direction:column;gap:8px;max-height:34vh;overflow:auto;padding:2px}
+#log{width:100%;margin-top:14px;display:none;flex-direction:column;gap:8px;max-height:30vh;overflow:auto;padding:2px}
 #log.on{display:flex}
-#log p{margin:0;max-width:85%;padding:9px 14px;border-radius:16px;font-size:16px;line-height:1.5;text-align:start}
-#log .a{align-self:flex-start;background:var(--deep);border-start-start-radius:4px}
-#log .u{align-self:flex-end;background:rgba(60,197,160,.16);border-start-end-radius:4px}
+#log p{margin:0;max-width:85%;padding:9px 14px;border-radius:16px;font-size:16px;line-height:1.5;text-align:start;animation:bubble .35s cubic-bezier(.2,.9,.3,1.2) both}
+#log .a{align-self:flex-start;background:var(--deep);border-start-start-radius:4px;transform-origin:right top}
+#log .u{align-self:flex-end;background:rgba(60,197,160,.16);border-start-end-radius:4px;transform-origin:left top}
 #log .who-l{display:block;font-size:12px;font-weight:600;margin-bottom:2px}
 #log .a .who-l{color:var(--sand)}
 #log .u .who-l{color:var(--mint)}
+@keyframes bubble{from{opacity:0;transform:translateY(10px) scale(.92)}to{opacity:1;transform:none}}
 
-details{width:100%;margin-top:auto;padding-top:30px;text-align:start}
+details{width:100%;margin-top:auto;padding-top:26px;text-align:start}
 summary{list-style:none;cursor:pointer;color:var(--muted);font-size:15px;text-align:center;padding:6px}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"＋";margin-inline-start:6px}
@@ -86,19 +150,31 @@ details[open] summary::after{content:"－"}
 #micmsg{min-height:1.5em}
 #micmsg.bad{color:#FF8A8D}#micmsg.ok{color:var(--mint)}
 
-footer{margin-top:20px;font-size:13px;color:var(--muted);text-align:center;max-width:380px}
+footer{margin-top:18px;font-size:13px;color:var(--muted);text-align:center;max-width:380px}
 footer span{display:block;direction:ltr}
 
-@media (prefers-reduced-motion:reduce){.avatar .ring,.callbtn,.callbtn svg{transition:none}}
+/* Page entrance */
+.who>*,.action{animation:rise .7s cubic-bezier(.2,.8,.3,1) both}
+.who>:nth-child(2){animation-delay:.08s}.who>:nth-child(3){animation-delay:.14s}.who>:nth-child(4){animation-delay:.2s}
+.action{animation-delay:.28s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
 </style>
 </head>
-<body>
+<body data-state="idle">
 <main>
   <section class="who">
-    <div class="avatar" aria-hidden="true">
-      <div class="ring agent" id="ringA"></div>
-      <div class="ring you" id="ringU"></div>
-      <div class="face">أ</div>
+    <div class="stage" id="stage">
+      <canvas id="viz" width="520" height="520" aria-hidden="true"></canvas>
+      <div class="halo" aria-hidden="true"></div>
+      <div class="ripple" aria-hidden="true"></div><div class="ripple r2" aria-hidden="true"></div><div class="ripple r3" aria-hidden="true"></div>
+      <div class="face" id="face" role="button" tabindex="-1" aria-label="ابدأ المكالمة"><img src="ahmed.jpg" alt="صورة أحمد" width="400" height="400" decoding="async"></div>
+      <div class="dots" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="badge" aria-hidden="true"><i></i></div>
+      <div class="emo" id="emo" aria-hidden="true"></div>
     </div>
     <h1>أحمد</h1>
     <p class="sub">النسخة الذكية</p>
@@ -112,13 +188,12 @@ footer span{display:block;direction:ltr}
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
     </button>
     <span class="calllbl" id="calllbl">ابدأ المكالمة / Start call</span>
-    <button id="unlock" type="button">🔊 اضغط هون عشان تسمع الصوت</button>
     <div id="callerr" role="alert"></div>
   </section>
 
   <div id="log" aria-live="polite"></div>
 
-  <details id="helpbox">
+<details id="helpbox">
     <summary>مشكلة بالصوت؟</summary>
     <div class="help">
       <ul>
@@ -173,65 +248,124 @@ footer span{display:block;direction:ltr}
 import { Conversation } from "https://esm.sh/@elevenlabs/client@1.41.0";
 const AGENT="agent_9201m9h20cmyee6sfetr142gtk5g";
 const $=id=>document.getElementById(id);
-const btn=$('callbtn'),lbl=$('calllbl'),st=$('status'),err=$('callerr'),log=$('log'),unlock=$('unlock'),ringU=$('ringU'),ringA=$('ringA');
-let conv=null,timer=null,heardAny=false,startedAt=0,loud=0,speaking=false;
-const clock=document.getElementById('clock');
-function tick(){ if(!startedAt){clock.textContent='';return;} const s=Math.floor((Date.now()-startedAt)/1000); clock.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+const body=document.body,btn=$('callbtn'),lbl=$('calllbl'),st=$('status'),err=$('callerr'),log=$('log'),
+      face=$('face'),stage=$('stage'),emo=$('emo'),clock=$('clock'),cv=$('viz'),g=cv.getContext('2d');
+const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let conv=null,timer=null,heardAny=false,startedAt=0,loud=0,speaking=false,thinkingT=0,ac=null,ring=null,lvl=0,endT=0;
 
+function setState(s){ if(body.dataset.state!==s) body.dataset.state=s; }
+function setStatus(t,live){ if(st.textContent!==t){st.textContent=t;st.classList.remove('swap');void st.offsetWidth;st.classList.add('swap');} st.classList.toggle('live',!!live); }
+function tick(){ if(!startedAt){clock.textContent='';return;} const s=Math.floor((Date.now()-startedAt)/1000); clock.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 function line(cls,who,t){log.classList.add('on');const p=document.createElement('p');p.className=cls;
   const w=document.createElement('span');w.className='who-l';w.textContent=who;p.append(w,document.createTextNode(t));log.appendChild(p);log.scrollTop=log.scrollHeight;}
-function setStatus(t,live){st.textContent=t;st.classList.toggle('live',!!live);}
 
-/* Phones can block sound until the page is tapped. These wake it up. */
+/* ---- Sound: unlocked by the call tap itself, then kept awake ---- */
 function wake(){ (window.__acs||[]).forEach(c=>{ if(c.state==='suspended') c.resume().catch(()=>{}); });
   document.querySelectorAll('audio').forEach(a=>{ a.muted=false; if(a.paused) a.play().catch(()=>{}); }); }
-function soundBlocked(){ const acs=(window.__acs||[]).filter(c=>c.state!=='closed');
-  return acs.some(c=>c.state==='suspended') || [...document.querySelectorAll('audio')].some(a=>a.srcObject&&a.paused); }
-function primeAudio(){ try{ const C=window.AudioContext||window.webkitAudioContext; const c=new C(); const b=c.createBuffer(1,1,22050);
-  const s=c.createBufferSource(); s.buffer=b; s.connect(c.destination); s.start(0); c.resume().catch(()=>{}); setTimeout(()=>c.close().catch(()=>{}),1500);}catch(e){} }
-unlock.onclick=()=>{ wake(); setTimeout(()=>{ if(!soundBlocked()) unlock.classList.remove('show'); },400); };
-document.addEventListener('pointerdown',()=>{ if(conv) wake(); },true);
+function blocked(){ return (window.__acs||[]).some(c=>c.state==='suspended') || [...document.querySelectorAll('audio')].some(a=>a.srcObject&&a.paused); }
+function unlockAudio(){ try{ const C=window.AudioContext||window.webkitAudioContext; if(!ac||ac.state==='closed') ac=new C();
+  const b=ac.createBuffer(1,1,22050),s=ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); s.start(0); ac.resume().catch(()=>{});
+  const a=new Audio(); a.muted=true; a.play().catch(()=>{}); }catch(e){} }
+['pointerdown','touchend','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ if(conv) wake(); },{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&conv) wake(); });
 
-function idle(){btn.disabled=false;btn.classList.remove('end');btn.setAttribute('aria-label','ابدأ المكالمة / Start call');
-  lbl.textContent='ابدأ المكالمة / Start call';clearInterval(timer);conv=null;startedAt=0;speaking=false;tick();unlock.classList.remove('show');
-  ringU.style.transform=ringA.style.transform='scale(1)';}
+/* Soft ring while connecting */
+function startRing(){ if(!ac) return; let on=true; const beep=()=>{ if(!on) return; const t=ac.currentTime;
+  [[880,0],[1318.5,.18]].forEach(([f,d])=>{ const o=ac.createOscillator(),v=ac.createGain(); o.type='sine'; o.frequency.value=f;
+    v.gain.setValueAtTime(0,t+d); v.gain.linearRampToValueAtTime(.07,t+d+.02); v.gain.exponentialRampToValueAtTime(.0001,t+d+.9);
+    o.connect(v).connect(ac.destination); o.start(t+d); o.stop(t+d+1); }); };
+  beep(); const id=setInterval(beep,1800); ring={stop(){on=false;clearInterval(id);}}; }
+function stopRing(){ if(ring){ring.stop();ring=null;} }
+
+/* ---- Emotion on the face ---- */
+function feel(t){ const s=t.toLowerCase(); let k=null,e='';
+  if(/سلام|مع السلامة|باي|bye|يعطيك العافية/.test(s)&&!/السلام عليكم|وعليكم/.test(s)){k='bye';e='👋';}
+  else if(/هه|😂|😄|haha|lol/.test(s)){k='laugh';e='😄';}
+  else if(/آسف|اسف|معلش|للأسف|sorry|unfortunately/.test(s)){k='sorry';e='😅';}
+  else if(/أهلين|اهلين|هلا|تمام|ممتاز|حلو|يسلمو|مبروك|شكرا|شكراً|بخدمتك|great|nice|welcome|glad|happy|thanks/.test(s)){k='happy';e='😊';}
+  else if(/[؟?]/.test(s)){k='curious';e='🤔';}
+  if(!k) return; react(k,e); }
+function react(k,e){ if(calm) return; face.classList.remove('happy','curious','laugh','sorry','bye'); void face.offsetWidth; face.classList.add(k);
+  setTimeout(()=>face.classList.remove(k),1500);
+  if(e){ emo.textContent=e; emo.classList.remove('pop'); void emo.offsetWidth; emo.classList.add('pop'); } }
+
+/* ---- Tilt the photo toward the finger or mouse ---- */
+function tilt(x,y){ const r=stage.getBoundingClientRect(); const dx=Math.max(-1,Math.min(1,(x-r.left-r.width/2)/(r.width/2))),dy=Math.max(-1,Math.min(1,(y-r.top-r.height/2)/(r.height/2)));
+  face.style.setProperty('--rx',(dx*10).toFixed(1)+'deg'); face.style.setProperty('--ry',(-dy*10).toFixed(1)+'deg'); }
+if(!calm){ window.addEventListener('pointermove',e=>tilt(e.clientX,e.clientY),{passive:true});
+  stage.addEventListener('pointerleave',()=>{face.style.setProperty('--rx','0deg');face.style.setProperty('--ry','0deg');}); }
+
+/* ---- Sound bars around the photo ---- */
+const N=64,bars=new Float32Array(N);
+function draw(){ const W=cv.width,c=W/2,R=W*0.33; g.clearRect(0,0,W,W);
+  const st=body.dataset.state; let data=null,col='#E8C27A';
+  if(conv&&st==='speaking'){ try{data=conv.getOutputByteFrequencyData&&conv.getOutputByteFrequencyData();}catch(e){} }
+  else if(conv&&(st==='listening'||st==='thinking')){ col='#3CC5A0'; try{data=conv.getInputByteFrequencyData&&conv.getInputByteFrequencyData();}catch(e){} }
+  const live=conv&&(st==='speaking'||st==='listening'||st==='thinking');
+  for(let i=0;i<N;i++){ let v=0;
+    if(live){ if(data&&data.length){ const j=Math.floor((i<N/2?i:N-1-i)/(N/2)*data.length*0.55); v=data[j]/255; }
+      else v=lvl*(0.5+0.5*Math.sin(i*0.7+performance.now()/180)); }
+    bars[i]+= (v-bars[i])*0.35; }
+  if(live){ g.lineCap='round'; g.lineWidth=W/110;
+    for(let i=0;i<N;i++){ const a=i/N*Math.PI*2-Math.PI/2,l=4+bars[i]*W*0.13;
+      g.strokeStyle=col; g.globalAlpha=0.35+bars[i]*0.65;
+      g.beginPath(); g.moveTo(c+Math.cos(a)*(R+6),c+Math.sin(a)*(R+6)); g.lineTo(c+Math.cos(a)*(R+6+l),c+Math.sin(a)*(R+6+l)); g.stroke(); }
+    g.globalAlpha=1; }
+  requestAnimationFrame(draw); }
+if(!calm) requestAnimationFrame(draw);
+
+/* ---- Call ---- */
+function idle(){ btn.disabled=false;btn.classList.remove('end');btn.setAttribute('aria-label','ابدأ المكالمة / Start call');
+  lbl.textContent='ابدأ المكالمة / Start call';clearInterval(timer);conv=null;startedAt=0;speaking=false;thinkingT=0;lvl=0;tick();stopRing();
+  body.style.setProperty('--lvl',0); }
 
 async function start(type){
   return Conversation.startSession({agentId:AGENT,connectionType:type,
-    onConnect:()=>{setStatus('متصل، احكي هسا',true);wake();},
-    onDisconnect:()=>{setStatus('انتهت المكالمة، سلام!');idle();},
+    onConnect:()=>{stopRing();setState('listening');setStatus('متصل، احكي هسا',true);wake();},
+    onDisconnect:()=>{ idle(); setState('ended'); setStatus('انتهت المكالمة، سلام!'); react('bye','👋');
+      clearTimeout(endT); endT=setTimeout(()=>{ if(!conv){ setState('idle'); setStatus('احكي معي بالعربي أو بالإنجليزي'); } },3500); },
     onError:(m)=>{err.textContent='صار خطأ بالاتصال: '+m;},
-    onModeChange:(m)=>{speaking=m.mode==='speaking';setStatus(speaking?'أحمد عم يحكي':'عم بسمعك',true);},
-    onMessage:(m)=>{ if(m.source==='user'){heardAny=true;line('u','إنت',m.message);} else line('a','أحمد (AI)',m.message); }
+    onModeChange:(m)=>{ speaking=m.mode==='speaking';
+      if(speaking){thinkingT=0;setState('speaking');setStatus('أحمد عم يحكي',true);wake();}
+      else if(!thinkingT){setState('listening');setStatus('عم بسمعك',true);} },
+    onMessage:(m)=>{ if(m.source==='user'){ heardAny=true; line('u','إنت',m.message);
+        if(!speaking){thinkingT=Date.now();setState('thinking');setStatus('لحظة، عم بفكّر',true);} }
+      else { line('a','أحمد (AI)',m.message); feel(m.message); } }
   });
 }
 
 async function call(prefer){
-  err.textContent='';btn.disabled=true;setStatus('عم نتصل... اسمح بالمايك إذا سألك');
-  primeAudio();
+  if(conv) return;
+  clearTimeout(endT); err.textContent=''; btn.disabled=true;
+  unlockAudio(); startRing();           /* runs inside the tap, so phones allow the sound */
+  setState('ringing'); setStatus('عم يرن... اسمح بالمايك إذا سألك');
   const order=prefer==='websocket'?['websocket']:['webrtc','websocket'];
   for(const type of order){
     try{conv=await start(type);console.log('connection:',type);break;}
     catch(e){ const n=e&&e.name||'';
-      if(n==='NotAllowedError'||n==='SecurityError'||n==='NotFoundError'){setStatus('');err.textContent='المايك ممنوع أو مش موجود. اضغط القفل جنب الرابط وخلّي المايك «سماح».';btn.disabled=false;return;}
-      if(type===order[order.length-1]){setStatus('');err.textContent='ما زبط الاتصال: '+(e&&e.message||e);btn.disabled=false;return;} }
+      if(n==='NotAllowedError'||n==='SecurityError'||n==='NotFoundError'){stopRing();setState('idle');setStatus('');err.textContent='المايك ممنوع أو مش موجود. اضغط القفل جنب الرابط وخلّي المايك «سماح».';btn.disabled=false;return;}
+      if(type===order[order.length-1]){stopRing();setState('idle');setStatus('');err.textContent='ما زبط الاتصال: '+(e&&e.message||e);btn.disabled=false;return;} }
   }
+  stopRing(); wake();
   try{conv.setVolume({volume:1});}catch(e){}
   btn.disabled=false;btn.classList.add('end');btn.setAttribute('aria-label','سكّر المكالمة / End call');lbl.textContent='سكّر المكالمة / End call';
-  heardAny=false;startedAt=Date.now();loud=0;let quietSpeak=0;
+  heardAny=false;startedAt=Date.now();loud=0;let quiet=0;
   timer=setInterval(()=>{ if(!conv)return;
     const i=conv.getInputVolume()||0,o=conv.getOutputVolume()||0;
-    ringU.style.transform='scale('+(1+Math.min(.45,i*1.6))+')';
-    ringA.style.transform='scale('+(1+Math.min(.45,o*1.6))+')';
+    const target=speaking?Math.min(1,o*2.2):Math.min(1,i*1.5);
+    lvl+=(target-lvl)*0.4; body.style.setProperty('--lvl',lvl.toFixed(3));
     if(i>0.05)loud++;
+    if(thinkingT&&Date.now()-thinkingT>7000){thinkingT=0;if(!speaking){setState('listening');setStatus('عم بسمعك',true);}}
     tick();
-    quietSpeak = speaking && o<0.01 ? quietSpeak+1 : 0;
-    if(soundBlocked() || quietSpeak>25) unlock.classList.add('show'); else if(o>0.02) unlock.classList.remove('show');
+    if(blocked()) wake();                 /* keep the sound on, no button needed */
+    quiet = speaking && o<0.01 ? quiet+1 : 0;
+    if(quiet>30) setStatus('إذا ما سمعت، المس الشاشة أو علّي الصوت',true);
     if(!heardAny&&Date.now()-startedAt>25000&&loud<3) err.textContent='ما وصل صوت من المايك. إذا لابس سماعة بلوتوث جرّب بدونها، أو افتح «مشكلة بالصوت؟».';
   },100);
 }
 
-btn.onclick=async()=>{ if(conv){btn.disabled=true;try{await conv.endSession();}catch(e){} idle();return;} call(); };
+btn.onclick=async()=>{ if(conv){btn.disabled=true;try{await conv.endSession();}catch(e){} setTimeout(()=>{ if(conv){ idle(); setState('idle'); } },1200); return;} call(); };
+face.onclick=()=>{ if(!conv&&body.dataset.state!=='ringing') call(); else { wake(); react('happy','👋'); } };
 $('alt').onclick=async()=>{ if(conv){try{await conv.endSession();}catch(e){} idle();} $('helpbox').open=false; call('websocket'); };
 </script>
 </body>
