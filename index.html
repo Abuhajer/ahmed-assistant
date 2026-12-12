@@ -167,6 +167,7 @@ footer span{display:block;direction:ltr}
 .voicepick{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;justify-content:center}
 .vp{border:1px solid var(--muted);background:transparent;color:var(--muted);border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .vp[aria-pressed="true"]{border-color:var(--stone);color:var(--stone);font-weight:600}
+#tap[hidden]{display:none!important}#tap{margin-top:8px;font-weight:700}.cut{opacity:.75}
 </style>
 </head>
 <body data-state="idle">
@@ -193,6 +194,7 @@ footer span{display:block;direction:ltr}
       <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>
     </button>
     <span class="calllbl" id="calllbl">ابدأ المكالمة / Start call</span>
+    <button id="tap" class="vp" type="button" hidden>🔊 اضغط هون عشان تسمع الصوت</button>
     <div class="voicepick" role="group" aria-label="نوع الصوت / Voice style">
       <button type="button" class="vp" data-v="calm">الصوت العادي</button>
       <button type="button" class="vp" data-v="expr">صوت بمشاعر أكثر (تجريبي)</button>
@@ -260,18 +262,18 @@ import { Conversation } from "https://esm.sh/@elevenlabs/client@1.41.0";
 const AGENTS={calm:"agent_9201m9h20cmyee6sfetr142gtk5g",expr:"agent_4901m9kmmbhtf0mshyv0171w7f0m"};
 const VKEY='ahmed_twin_voice';
 function voiceGet(){ try{ const v=localStorage.getItem(VKEY); return AGENTS[v]?v:'calm'; }catch(e){ return 'calm'; } }
-function voiceSet(v){ try{ localStorage.setItem(VKEY,v); }catch(e){} document.querySelectorAll('.vp').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false')); }
+function voiceSet(v){ try{ localStorage.setItem(VKEY,v); }catch(e){} document.querySelectorAll('.vp[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false')); }
 const $=id=>document.getElementById(id);
 const body=document.body,btn=$('callbtn'),lbl=$('calllbl'),st=$('status'),err=$('callerr'),log=$('log'),
       face=$('face'),stage=$('stage'),emo=$('emo'),clock=$('clock'),cv=$('viz'),g=cv.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let conv=null,timer=null,heardAny=false,startedAt=0,loud=0,speaking=false,thinkingT=0,ac=null,ring=null,lvl=0,endT=0;
+let lastA=null,lastAt=0,spokeAt=0,conv=null,timer=null,heardAny=false,startedAt=0,loud=0,speaking=false,thinkingT=0,ac=null,ring=null,lvl=0,endT=0;
 
 function setState(s){ if(body.dataset.state!==s) body.dataset.state=s; }
 function setStatus(t,live){ if(st.textContent!==t){st.textContent=t;st.classList.remove('swap');void st.offsetWidth;st.classList.add('swap');} st.classList.toggle('live',!!live); }
 function tick(){ if(!startedAt){clock.textContent='';return;} const s=Math.floor((Date.now()-startedAt)/1000); clock.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
 function line(cls,who,t){log.classList.add('on');const p=document.createElement('p');p.className=cls;
-  const w=document.createElement('span');w.className='who-l';w.textContent=who;p.append(w,document.createTextNode(t));log.appendChild(p);log.scrollTop=log.scrollHeight;}
+  const w=document.createElement('span');w.className='who-l';w.textContent=who;p.append(w,document.createTextNode(t));log.appendChild(p);log.scrollTop=log.scrollHeight;return p;}
 
 /* ---- Never show tool or function text from the agent ---- */
 const TOOLRX=/default_api|end_call|language_detection|transfer_to|skip_turn|tool_call|function_call|\b[a-z]+_[a-z_]+\s*\(|يتصل بـ/i;
@@ -343,23 +345,26 @@ function draw(){ const W=cv.width,c=W/2,R=W*0.33; g.clearRect(0,0,W,W);
 if(!calm) requestAnimationFrame(draw);
 
 /* ---- Call ---- */
-function idle(){ btn.disabled=false;btn.classList.remove('end');btn.setAttribute('aria-label','ابدأ المكالمة / Start call');
+function idle(){ $('tap').hidden=true;lastA=null;lastAt=0;btn.disabled=false;btn.classList.remove('end');btn.setAttribute('aria-label','ابدأ المكالمة / Start call');
   lbl.textContent='ابدأ المكالمة / Start call';clearInterval(timer);conv=null;startedAt=0;speaking=false;thinkingT=0;lvl=0;tick();stopRing();
   body.style.setProperty('--lvl',0); }
 
 async function start(type){
-  chat=[];
+  chat=[];lastA=null;lastAt=0;spokeAt=0;
   return Conversation.startSession({agentId:AGENTS[voiceGet()],connectionType:type,dynamicVariables:{last_chat:memGet()||'none'},
     onConnect:()=>{stopRing();setState('listening');setStatus('متصل، احكي هسا',true);wake();},
     onDisconnect:()=>{ memSave(); idle(); setState('ended'); setStatus('انتهت المكالمة، سلام!'); react('bye','👋');
       clearTimeout(endT); endT=setTimeout(()=>{ if(!conv){ setState('idle'); setStatus('احكي معي بالعربي أو بالإنجليزي'); } },3500); },
     onError:(m)=>{err.textContent='صار خطأ بالاتصال: '+m;},
     onModeChange:(m)=>{ speaking=m.mode==='speaking';
-      if(speaking){thinkingT=0;setState('speaking');setStatus('أحمد عم يحكي',true);wake();}
+      if(speaking){spokeAt=Date.now();thinkingT=0;setState('speaking');setStatus('أحمد عم يحكي',true);wake();}
       else if(!thinkingT){setState('listening');setStatus('عم بسمعك',true);} },
     onMessage:(m)=>{ if(m.source==='user'){ heardAny=true; line('u','إنت',m.message); chat.push({u:1,t:String(m.message||'').slice(0,200)});
         if(!speaking){thinkingT=Date.now();setState('thinking');setStatus('لحظة، عم بفكّر',true);} }
-      else { const t=clean(m.message); if(!t) return; line('a','أحمد (AI)',t); feel(t); chat.push({u:0,t:t.slice(0,200)}); } }
+      else { const t=clean(m.message); if(!t) return; lastA=line('a','أحمد (AI)',t); lastAt=Date.now(); feel(t); chat.push({u:0,t:t.slice(0,200)}); } },
+    onAgentResponseCorrection:(c)=>{ const t=clean(c&&c.corrected_agent_response); if(!lastA) return;
+      lastA.lastChild.textContent=t?t+' …':'…'; lastA.classList.add('cut');
+      for(let i=chat.length-1;i>=0;i--) if(!chat[i].u){ chat[i].t=(t||'…').slice(0,200); break; } }
   });
 }
 
@@ -368,7 +373,7 @@ async function call(prefer){
   clearTimeout(endT); err.textContent=''; btn.disabled=true;
   unlockAudio(); startRing();           /* runs inside the tap, so phones allow the sound */
   setState('ringing'); setStatus('عم يرن... اسمح بالمايك إذا سألك');
-  const order=prefer==='websocket'?['websocket']:['webrtc','websocket'];
+  const order=prefer==='webrtc'?['webrtc']:['websocket','webrtc'];
   for(const type of order){
     try{conv=await start(type);console.log('connection:',type);break;}
     catch(e){ const n=e&&e.name||'';
@@ -388,20 +393,23 @@ async function call(prefer){
     if(i>0.05)loud++;
     if(thinkingT&&Date.now()-thinkingT>7000){thinkingT=0;if(!speaking){setState('listening');setStatus('عم بسمعك',true);}}
     tick();
-    if(blocked()) wake();                 /* keep the sound on, no button needed */
-    quiet = speaking && o<0.01 ? quiet+1 : 0;
-    if(quiet>30) setStatus('إذا ما سمعت، المس الشاشة أو علّي الصوت',true);
+    const held=blocked(); if(held) wake();  /* keep the sound on */
+    const silentReply = lastAt && spokeAt<lastAt-1500 && Date.now()-lastAt>3000 && Date.now()-lastAt<9000 && !speaking && o<0.01;
+    quiet = (held || (speaking && o<0.01) || silentReply) ? quiet+1 : 0;
+    if(quiet===15){ setStatus('🔊 المس الشاشة عشان يطلع الصوت، وتأكد إن صوت الجهاز مش واطي',true); $('tap').hidden=false; }
+    if(quiet===0 && !$('tap').hidden && speaking && o>0.02) $('tap').hidden=true;
     if(!heardAny&&Date.now()-startedAt>25000&&loud<3) err.textContent='ما وصل صوت من المايك. إذا لابس سماعة بلوتوث جرّب بدونها، أو افتح «مشكلة بالصوت؟».';
   },100);
 }
 
+$('tap').onclick=()=>{ wake(); unlockAudio(); $('tap').hidden=true; };
 btn.onclick=async()=>{ if(conv){btn.disabled=true;try{await conv.endSession();}catch(e){} setTimeout(()=>{ if(conv){ idle(); setState('idle'); } },1200); return;} call(); };
 face.onclick=()=>{ if(!conv&&body.dataset.state!=='ringing') call(); else { wake(); react('happy','👋'); } };
-$('alt').onclick=async()=>{ if(conv){try{await conv.endSession();}catch(e){} idle();} $('helpbox').open=false; call('websocket'); };
+$('alt').onclick=async()=>{ if(conv){try{await conv.endSession();}catch(e){} idle();} $('helpbox').open=false; call('webrtc'); };
 
 /* forget button + in-app browser hint */
 $('forget').addEventListener('click',()=>{ try{localStorage.removeItem(MEMKEY);}catch(e){} showForget(); setStatus('تمام، نسيت حكينا على هاد الجهاز.'); });
-document.querySelectorAll('.vp').forEach(b=>b.addEventListener('click',()=>voiceSet(b.dataset.v))); voiceSet(voiceGet());
+document.querySelectorAll('.vp[data-v]').forEach(b=>b.addEventListener('click',()=>voiceSet(b.dataset.v))); voiceSet(voiceGet());
 showForget();
 if(/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent)) $('inapp').hidden=false;
 </script>
