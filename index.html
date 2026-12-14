@@ -259,7 +259,7 @@ footer span{display:block;direction:ltr}
 </script>
 <script type="module">
 import { Conversation } from "https://esm.sh/@elevenlabs/client@1.41.0";
-const AGENTS={calm:"agent_9201m9h20cmyee6sfetr142gtk5g",expr:"agent_4901m9kmmbhtf0mshyv0171w7f0m"};
+const AGENTS={calm:"agent_5401m9vd8mhqernvd1kxeqan27zk",expr:"agent_2201m9vddvevejxb1z8xbq2yk3c5"};
 const VKEY='ahmed_twin_voice';
 function voiceGet(){ try{ const v=localStorage.getItem(VKEY); return AGENTS[v]?v:'calm'; }catch(e){ return 'calm'; } }
 function voiceSet(v){ try{ localStorage.setItem(VKEY,v); }catch(e){} document.querySelectorAll('.vp[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false')); }
