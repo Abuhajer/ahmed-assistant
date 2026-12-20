@@ -259,6 +259,7 @@ footer span{display:block;direction:ltr}
 </script>
 <script type="module">
 import { Conversation } from "https://esm.sh/@elevenlabs/client@1.41.0";
+import { CallVoiceCheck } from "./voice-check.js?v=1";
 const AGENTS={calm:"agent_5401m9vd8mhqernvd1kxeqan27zk",expr:"agent_2201m9vddvevejxb1z8xbq2yk3c5"};
 const VKEY='ahmed_twin_voice';
 function voiceGet(){ try{ const v=localStorage.getItem(VKEY); return AGENTS[v]?v:'calm'; }catch(e){ return 'calm'; } }
@@ -267,6 +268,7 @@ const $=id=>document.getElementById(id);
 const body=document.body,btn=$('callbtn'),lbl=$('calllbl'),st=$('status'),err=$('callerr'),log=$('log'),
       face=$('face'),stage=$('stage'),emo=$('emo'),clock=$('clock'),cv=$('viz'),g=cv.getContext('2d');
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let vc=null,vcNote=null;
 let lastA=null,lastAt=0,spokeAt=0,conv=null,timer=null,heardAny=false,startedAt=0,loud=0,speaking=false,thinkingT=0,ac=null,ring=null,lvl=0,endT=0;
 
 function setState(s){ if(body.dataset.state!==s) body.dataset.state=s; }
@@ -348,13 +350,18 @@ function draw(){ const W=cv.width,c=W/2,R=W*0.33; g.clearRect(0,0,W,W);
 if(!calm) requestAnimationFrame(draw);
 
 /* ---- Call ---- */
-function idle(){ $('tap').hidden=true;lastA=null;lastAt=0;btn.disabled=false;btn.classList.remove('end');btn.setAttribute('aria-label','ابدأ المكالمة / Start call');
+function idle(){ vc=null;vcNote=null; $('tap').hidden=true;lastA=null;lastAt=0;btn.disabled=false;btn.classList.remove('end');btn.setAttribute('aria-label','ابدأ المكالمة / Start call');
   lbl.textContent='ابدأ المكالمة / Start call';clearInterval(timer);conv=null;startedAt=0;speaking=false;thinkingT=0;lvl=0;tick();stopRing();
   body.style.setProperty('--lvl',0); }
 
+/* ---- Caller voice check: man or woman, so Arabic uses إنتَ or إنتِ (runs on this device, see voice-check.js) ---- */
+function sendNote(t){ try{ if(conv) conv.sendContextualUpdate(t); else vcNote=t; }catch(e){} }
+
 async function start(type){
-  chat=[];lastA=null;lastAt=0;spokeAt=0;
+  chat=[];lastA=null;lastAt=0;spokeAt=0;vcNote=null;
+  vc=new CallVoiceCheck({ isAgentSpeaking:()=>speaking, send:(t,r)=>{ console.log('voice check:',r); sendNote(t); } });
   return Conversation.startSession({agentId:AGENTS[voiceGet()],connectionType:type,dynamicVariables:{last_chat:memGet()||'none'},
+    onOutgoingEvent:(e)=>{ if(vc) vc.onOutgoingEvent(e); },
     onConnect:()=>{stopRing();setState('listening');setStatus('متصل، احكي هسا',true);wake();},
     onDisconnect:()=>{ memSave(); idle(); setState('ended'); setStatus('انتهت المكالمة، سلام!'); react('bye','👋');
       clearTimeout(endT); endT=setTimeout(()=>{ if(!conv){ setState('idle'); setStatus('احكي معي بالعربي أو بالإنجليزي'); } },3500); },
@@ -386,6 +393,7 @@ async function call(prefer){
       if(type===order[order.length-1]){stopRing();setState('idle');setStatus('');err.textContent='ما زبط الاتصال: '+em;btn.disabled=false;return;} }
   }
   stopRing(); wake();
+  if(vcNote){ sendNote(vcNote); vcNote=null; }
   try{conv.setVolume({volume:1});}catch(e){}
   btn.disabled=false;btn.classList.add('end');btn.setAttribute('aria-label','سكّر المكالمة / End call');lbl.textContent='سكّر المكالمة / End call';
   heardAny=false;startedAt=Date.now();loud=0;let quiet=0,ctLast=-1,ctStill=0,ctSeen=false,speakTicks=0;
